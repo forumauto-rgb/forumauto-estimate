@@ -6932,7 +6932,7 @@ async function saveDraft(isAuto){
     customer.no=estNo;
     customer._draftNo=estNo;
     var tots=calcTotals();
-    var estData={estimate_no:estNo,customer_name:customer.name||'（未入力）',customer_id:customer.cid||null,car_name:customer.car||'',plate:customer.plate||'',color_name:customer.color||'',color_code:customer.colorCode||'',estimate_date:customer.date||new Date().toISOString().split('T')[0],grade:customer.grade||'中型',grade_coef:getGradeCoef(),film_type:pc4.film,paint_type:pc4.paint,clear_type:pc4.clear,special:pc4.special,labor_total:tots.labor,parts_total:Math.round(tots.pt),mat_total:Math.round(tots.mt),subtotal:Math.round(tots.sub),tax_total:tots.tax,grand_total:Math.round(tots.sub)+tots.tax,repair_type:customer.repairType||'insurance',ins_company:customer.insCompany||'',aj_company:customer.ajCompany||'',aj_staff:customer.ajStaff||'',deductible:parseInt(customer.deductible)||0,status:'draft',repair_status:customer.repairStatus||'受付',staff_name:customer.staffName||'',delivery_date:customer.deliveryDate||'',memo:customer.estNote||'',payment_memo:customer.paymentMemo||'',chk1:customer.chk1||'',chk2:customer.chk2||'',chk3:customer.chk3||'',chk4:customer.chk4||'',chk5:customer.chk5||'',chk6:customer.chk6||'',reception_id:customer.receptionId||null,coating:customer.coating||null,transport_destination:customer.destAddr||null,mat_auto_mode:matAutoMode};
+    var estData={estimate_no:estNo,customer_name:customer.name||'（未入力）',customer_id:customer.cid||null,car_name:customer.car||'',plate:customer.plate||'',color_name:customer.color||'',color_code:customer.colorCode||'',estimate_date:customer.date||new Date().toISOString().split('T')[0],grade:customer.grade||'中型',grade_coef:getGradeCoef(),film_type:pc4.film,paint_type:pc4.paint,clear_type:pc4.clear,special:pc4.special,labor_total:tots.labor,parts_total:Math.round(tots.pt),mat_total:Math.round(tots.mt),subtotal:Math.round(tots.sub),tax_total:tots.tax,grand_total:Math.round(tots.sub)+tots.tax,repair_type:customer.repairType||'insurance',ins_company:customer.insCompany||'',aj_company:customer.ajCompany||'',aj_staff:customer.ajStaff||'',deductible:parseInt(customer.deductible)||0,status:'draft',repair_status:customer.repairStatus||'受付',staff_name:customer.staffName||'',delivery_date:customer.deliveryDate||'',memo:customer.estNote||'',payment_memo:customer.paymentMemo||'',chk1:customer.chk1||'',chk2:customer.chk2||'',chk3:customer.chk3||'',chk4:customer.chk4||'',chk5:customer.chk5||'',chk6:customer.chk6||'',reception_id:customer.receptionId||null,coating:customer.coating||null,transport_destination:customer.destAddr||null,mat_auto_mode:matAutoMode,mat_profit:(customer.matProfit!=null ? customer.matProfit : null),prem_clear_mat_cost:(parseInt(premClearMatCost)||0),discount_amount:Math.round(parseFloat(customer.discount)||0),discount_type:(customer.discountType||'loss')};
     var estId=customer._estId||null;
     if(estId){
       // 既存IDで上書き（重複しない）
@@ -7113,7 +7113,11 @@ async function saveEstimate(){
       reception_id:customer.receptionId||null,
       coating:customer.coating||null,
       transport_destination:customer.destAddr||null,
-      mat_auto_mode:matAutoMode
+      mat_auto_mode:matAutoMode,
+      mat_profit:(customer.matProfit!=null ? customer.matProfit : null),
+      prem_clear_mat_cost:(parseInt(premClearMatCost)||0),
+      discount_amount:Math.round(parseFloat(customer.discount)||0),
+      discount_type:(customer.discountType||'loss')
     };
     // 既存見積を検索
     var rCheck=await fetch(SUPABASE_URL+'/rest/v1/estimates?estimate_no=eq.'+encodeURIComponent(estNo)+'&select=id',{
@@ -7582,6 +7586,11 @@ async function loadEstimate(estId,estNo){
       customer.repairType=h.repair_type||'insurance';
       customer._estId=h.id||'';
       customer.insCompany=h.ins_company||'';
+      customer.matProfit=(h.mat_profit!=null ? parseFloat(h.mat_profit) : null);
+      premClearMatCost=parseInt(h.prem_clear_mat_cost)||0;
+      customer.discount=parseFloat(h.discount_amount)||0;
+      customer.discountType=h.discount_type||'loss';
+      customer.deductible=h.deductible||0;
       customer.ajCompany=h.aj_company||'';
       customer.ajStaff=h.aj_staff||'';
       customer.paymentMemo=h.payment_memo||'';customer.chk1=h.chk1||'';customer.chk2=h.chk2||'';customer.chk3=h.chk3||'';customer.chk4=h.chk4||'';customer.chk5=h.chk5||'';customer.chk6=h.chk6||'';
