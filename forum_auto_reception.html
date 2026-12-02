@@ -307,7 +307,18 @@ textarea{resize:vertical;min-height:80px;}
             <div id="customerDropdown" style="display:none;position:absolute;z-index:200;background:#fff;border:1px solid #d8dde8;border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,0.15);width:100%;max-height:220px;overflow-y:auto;margin-top:2px;top:100%;"></div>
           </div>
           <div class="form-group"><label>電話番号</label><input type="tel" id="phone" placeholder="090-0000-0000"></div>
-          <div class="form-group full"><label>住所</label><input type="text" id="ownerAddress" placeholder="静岡県袋井市..."></div>
+          <div class="form-group full"><label>郵便番号</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="text" id="postalCode" placeholder="4370123" inputmode="numeric" autocomplete="postal-code" style="flex:0 1 160px;min-width:0;" onkeydown="if(event.key==='Enter'||event.key==='Tab'){if(event.key==='Enter')event.preventDefault();lookupZipToAddr('postalCode','ownerAddress');}">
+              <button type="button" onclick="lookupZipToAddr('postalCode','ownerAddress')" style="min-height:44px;padding:0 12px;border:1px solid #93c5fd;border-radius:8px;background:#eff6ff;color:#1e40af;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;">🔍 住所を検索</button>
+            </div>
+          </div>
+          <div class="form-group full"><label>住所</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="text" id="ownerAddress" placeholder="静岡県袋井市..." style="flex:1;min-width:0;">
+              <button type="button" onclick="lookupAddrToZip('ownerAddress','postalCode')" style="min-height:44px;padding:0 12px;border:1px solid #93c5fd;border-radius:8px;background:#eff6ff;color:#1e40af;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;">📮 郵便番号を検索</button>
+            </div>
+          </div>
           <!-- 車両検索 -->
           <div class="form-group full" style="position:relative;">
             <label>🔍 車両検索（車名またはナンバーで検索）</label>
@@ -776,6 +787,22 @@ textarea{resize:vertical;min-height:80px;}
       <div><label style="font-size:12px;color:#374151;display:block;margin-bottom:3px;">顧客名</label><input id="re_customer" type="text" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;"></div>
       <div><label style="font-size:12px;color:#374151;display:block;margin-bottom:3px;">電話番号</label><input id="re_phone" type="text" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;"></div>
     </div>
+    <!-- 郵便番号・住所（顧客マスター customers の postal / address を読み書きする。受付テーブルには持たない） -->
+    <div>
+      <label style="font-size:12px;color:#374151;display:block;margin-bottom:3px;">郵便番号</label>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <input id="re_postal" type="text" placeholder="4370123" inputmode="numeric" autocomplete="postal-code" style="flex:0 1 160px;min-width:0;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;" onkeydown="if(event.key==='Enter'||event.key==='Tab'){if(event.key==='Enter')event.preventDefault();lookupZipToAddr('re_postal','re_address');}">
+        <button type="button" onclick="lookupZipToAddr('re_postal','re_address')" style="min-height:44px;padding:0 12px;border:1px solid #93c5fd;border-radius:8px;background:#eff6ff;color:#1e40af;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;">🔍 住所を検索</button>
+      </div>
+    </div>
+    <div>
+      <label style="font-size:12px;color:#374151;display:block;margin-bottom:3px;">住所</label>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <input id="re_address" type="text" placeholder="静岡県袋井市..." style="flex:1;min-width:0;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;">
+        <button type="button" onclick="lookupAddrToZip('re_address','re_postal')" style="min-height:44px;padding:0 12px;border:1px solid #93c5fd;border-radius:8px;background:#eff6ff;color:#1e40af;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;">📮 郵便番号を検索</button>
+      </div>
+      <div id="re_custNote" style="font-size:11px;color:#6b7a99;margin-top:3px;"></div>
+    </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
       <div><label style="font-size:12px;color:#374151;display:block;margin-bottom:3px;">車種</label><input id="re_car_model" type="text" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;"></div>
       <div><label style="font-size:12px;color:#374151;display:block;margin-bottom:3px;">ナンバー</label><input id="re_plate" type="text" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;"></div>
@@ -1125,6 +1152,8 @@ function applyOCR() {
   set('carVin', get('ocr_vin'));
   set('carYear', convertToWesternYear(get('ocr_year')));
   showToast('✅ 車検証の情報を入力しました','success');
+  // 住所が読み取れたら郵便番号を自動で逆引き（見つからなくても通知しない。担当者が📮ボタンで手動検索できる）
+  if(get('ocr_address')) lookupAddrToZip('ownerAddress','postalCode',true);
   document.getElementById('ocrResultArea').style.display='none';
   document.getElementById('ocrDropArea').style.display='block';
 }
@@ -1603,11 +1632,24 @@ async function saveReception() {
     var existingCust = await findCustomerByNormalizedName(custName);
     var existing = existingCust ? [existingCust] : [];
     var custNo = '';
+    var custPostal = formatPostal(get('postalCode'));
     if(!existing||existing.length===0){
       custNo = 'C'+String(Date.now()).slice(-6);
-      await supabaseQuery('customers','POST',{name:custName,tel:custTel||'',customer_no:custNo,address:get('ownerAddress')||''});
+      await supabaseQuery('customers','POST',{name:custName,tel:custTel||'',customer_no:custNo,address:get('ownerAddress')||'',postal:custPostal||''});
     } else {
       custNo = existing[0].customer_no||existing[0].id||'';
+      // 既存顧客：郵便番号が入力されていれば上書き（空なら既存の値を残す）
+      // 外注受付は顧客＝外注先（依頼会社）のため、所有者の郵便番号では上書きしない
+      if(custPostal && existing[0].customer_no && selectedBusinessType!=='外注受付'){
+        try{
+          var pRes = await fetch(SUPABASE_URL+'/rest/v1/customers?customer_no=eq.'+encodeURIComponent(existing[0].customer_no),{
+            method:'PATCH',
+            headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
+            body:JSON.stringify({postal:custPostal})
+          });
+          if(!pRes.ok) postSaveWarnings.push('顧客の郵便番号の更新');
+        }catch(pe2){ postSaveWarnings.push('顧客の郵便番号の更新'); }
+      }
     }
     var carName2 = carNameForSave;
     var carNum2 = plateForCheck;
@@ -1929,7 +1971,7 @@ function saveOutsourceCompany() {
 // ===== フォームクリア =====
 function clearForm() {
   // フォームリセット
-  ['customerName','phone','carName','carNum','carColor','colorCode','insurance','symptoms','locationInput','destAddr','remarks','outsourceCompany','outsourceContact','outsourcePhone','carCategory','coating'].forEach(function(id){
+  ['customerName','phone','postalCode','ownerAddress','carName','carNum','carColor','colorCode','insurance','symptoms','locationInput','destAddr','remarks','outsourceCompany','outsourceContact','outsourcePhone','carCategory','coating'].forEach(function(id){
     var el=document.getElementById(id); if(el)el.value='';
   });
   updateCoatingRequired('');
@@ -2050,6 +2092,68 @@ async function findCustomerByNormalizedName(name) {
     if(normalizeCustomerName(candidates[i].name)===norm) return candidates[i];
   }
   return null;
+}
+
+// ===== 郵便番号 ⇔ 住所 検索（index.html の lookupZipForCustomer / lookupAddrForCustomer と同じAPI・同じ動作） =====
+// 郵便番号を「437-0123」形式にそろえる（7桁でなければ入力のまま返す）。customers.postal はこの形式で保存されている
+function formatPostal(val){
+  var digits = (val||'').replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0)-0xFEE0); }).replace(/[^0-9]/g,'');
+  return digits.length===7 ? digits.slice(0,3)+'-'+digits.slice(3) : (val||'').trim();
+}
+// 郵便番号 → 住所（zipcloud API）。見つかれば住所欄を上書きする
+async function lookupZipToAddr(zipId, addrId){
+  var zipEl = document.getElementById(zipId);
+  var addrEl = document.getElementById(addrId);
+  if(!zipEl || !addrEl) return;
+  var zip = formatPostal(zipEl.value).replace(/[^0-9]/g,'');
+  if(zip.length!==7){ showToast('⚠ 郵便番号は7桁で入力してください','error'); return; }
+  zipEl.value = zip.slice(0,3)+'-'+zip.slice(3);
+  try{
+    var res = await fetch('https://zipcloud.ibsnet.co.jp/api/search?zipcode='+zip);
+    var data = await res.json();
+    if(data.results && data.results[0]){
+      var r = data.results[0];
+      addrEl.value = (r.address1||'')+(r.address2||'')+(r.address3||'');
+      showToast('✅ 住所: '+addrEl.value,'success');
+    } else {
+      showToast('⚠ 郵便番号が見つかりません','error');
+    }
+  }catch(e){ showToast('⚠ 検索失敗: '+e.message,'error'); }
+}
+// 住所 → 郵便番号（HeartRails Geo API getTowns）。市区町村の町名一覧から町名で絞り込み、無ければ先頭の郵便番号を使う
+// silent=true（車検証OCRからの自動実行）のときは、見つからない・失敗の通知を出さない
+async function lookupAddrToZip(addrId, zipId, silent){
+  var addrEl = document.getElementById(addrId);
+  var zipEl = document.getElementById(zipId);
+  if(!addrEl || !zipEl) return;
+  var addrClean = (addrEl.value||'').trim();
+  if(!addrClean){ if(!silent) showToast('⚠ 住所を入力してください','error'); return; }
+  if(!silent) showToast('📮 郵便番号を検索中...');
+  try{
+    // 先頭の都道府県を外す（HeartRails は city に「静岡県袋井市」を渡すと見つからない。「袋井市」なら見つかる）
+    // ※index.html の lookupAddrForCustomer は都道府県付きの住所だと失敗する。ここだけ改善している
+    var prefMatch = addrClean.match(/^(東京都|北海道|京都府|大阪府|.{2,3}県)/);
+    var pref = prefMatch ? prefMatch[1] : '';
+    var addrNoPref = addrClean.slice(pref.length);
+    // 市区町村を抽出（〇〇市、〇〇町、〇〇村）
+    var cityMatch = addrNoPref.match(/(.+?[市区町村])/);
+    var city = cityMatch ? cityMatch[1] : '';
+    // 町名を抽出（市区町村以降の部分から番地を除く）
+    var town = city ? addrNoPref.slice(city.length).replace(/[0-9０-９\-－番地号]/g,'').trim() : '';
+    var res = await fetch('https://geoapi.heartrails.com/api/json?method=getTowns&city='+encodeURIComponent(city)+(pref?'&prefecture='+encodeURIComponent(pref):''));
+    var data = await res.json();
+    if(data.response && data.response.location){
+      var locs = data.response.location;
+      var found = town ? locs.find(function(l){ return l.town && l.town.indexOf(town)>=0; }) : null;
+      if(!found) found = locs[0];
+      if(found && found.postal){
+        zipEl.value = formatPostal(found.postal);
+        showToast('✅ 郵便番号: '+zipEl.value+(found.town?' ('+found.town+')':''),'success');
+        return;
+      }
+    }
+    if(!silent) showToast('⚠ 住所が見つかりません','error');
+  }catch(e){ if(!silent) showToast('⚠ 検索失敗: '+e.message,'error'); }
 }
 
 // ===== 顧客検索 =====
@@ -2804,10 +2908,41 @@ function openReceptionEditModal(c) {
   document.getElementById('re_delConfirm').style.display='none';
   document.getElementById('re_subtitle').textContent=(c.customer_name||'')+' 様 — '+(c.car_model||'');
   document.getElementById('reEditOverlay').style.display='flex';
+  // 郵便番号・住所は顧客マスターから読み込む（読み込み完了までは保存時に顧客を更新しない）
+  set('re_postal','');
+  set('re_address','');
+  _recEditCust=null;
+  loadReceptionEditCustomer(c);
+}
+// 受付編集モーダル用：紐づく顧客（customer_no、無ければ顧客名）の郵便番号・住所を読み込む
+var _recEditCust=null; // {customer_no, postal, address}（読み込み時の値。保存時に変更有無の判定に使う）
+async function loadReceptionEditCustomer(c){
+  var recId=c.id||null;
+  var note=document.getElementById('re_custNote');
+  if(note) note.textContent='顧客情報を読み込み中...';
+  var cust=null;
+  try{
+    if(c.customer_no){
+      var rows=await supabaseQuery('customers','GET',null,'?customer_no=eq.'+encodeURIComponent(c.customer_no)+'&select=customer_no,postal,address&limit=1');
+      cust=(rows&&rows[0])?rows[0]:null;
+    }
+    if(!cust && c.customer_name) cust=await findCustomerByNormalizedName(c.customer_name);
+  }catch(e){ console.warn('受付編集：顧客の読み込みエラー', e); }
+  if(_recEditId!==recId) return; // 読み込み中に別の受付を開いた・閉じた場合は何もしない
+  if(cust && cust.customer_no){
+    _recEditCust={customer_no:cust.customer_no, postal:cust.postal||'', address:cust.address||''};
+    var pe=document.getElementById('re_postal'); if(pe) pe.value=_recEditCust.postal;
+    var ae=document.getElementById('re_address'); if(ae) ae.value=_recEditCust.address;
+    if(note) note.textContent='顧客マスター（'+cust.customer_no+'）の郵便番号・住所を表示しています';
+  } else {
+    _recEditCust=null;
+    if(note) note.textContent='⚠ 顧客マスターに該当する顧客が見つからないため、郵便番号・住所は保存されません';
+  }
 }
 function closeReceptionEditModal() {
   document.getElementById('reEditOverlay').style.display='none';
   _recEditId=null;
+  _recEditCust=null;
 }
 async function saveReceptionEdit() {
   if(!_recEditId)return;
@@ -2853,7 +2988,25 @@ async function saveReceptionEdit() {
           if(!vRes.ok) console.warn('車両マスターの車格更新に失敗:', vRes.status);
         }catch(ve){ console.warn('車両マスターの車格更新エラー:', ve); }
       }
-      showToast('✅ 保存しました','success');closeReceptionEditModal();loadCases();
+      // 郵便番号・住所が変わっていれば顧客マスターも更新する（顧客を読み込めた場合のみ）
+      var custWarn='';
+      if(_recEditCust){
+        var newPostal=formatPostal(document.getElementById('re_postal').value);
+        var newAddress=(document.getElementById('re_address').value||'').trim();
+        if(newPostal!==_recEditCust.postal || newAddress!==_recEditCust.address){
+          try{
+            var cRes=await fetch(SUPABASE_URL+'/rest/v1/customers?customer_no=eq.'+encodeURIComponent(_recEditCust.customer_no),{
+              method:'PATCH',
+              headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
+              body:JSON.stringify({postal:newPostal, address:newAddress})
+            });
+            if(!cRes.ok) custWarn='（顧客の郵便番号・住所の更新に失敗しました）';
+          }catch(ce){ custWarn='（顧客の郵便番号・住所の更新に失敗しました）'; }
+        }
+      }
+      if(custWarn) showToast('⚠️ 受付は保存しました'+custWarn,'error');
+      else showToast('✅ 保存しました','success');
+      closeReceptionEditModal();loadCases();
     }
     else{var err=await res.text();showToast('保存エラー: '+err,'error');}
   } catch(e){showToast('通信エラー: '+e.message,'error');}
