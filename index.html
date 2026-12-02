@@ -6760,13 +6760,18 @@ async function lookupAddrForCustomer(i, addr){
     // HeartRails Geo API getTowns で住所→郵便番号逆引き
     // 住所を都道府県・市区町村・町名に分割して検索
     var addrClean=addr.trim();
+    // 先頭の都道府県を外す（HeartRails は city に「静岡県袋井市」を渡すと見つからない。「袋井市」なら見つかる）
+    // forum_auto_reception.html の lookupAddrToZip と同じ方式
+    var prefMatch=addrClean.match(/^(東京都|北海道|京都府|大阪府|.{2,3}県)/);
+    var pref=prefMatch?prefMatch[1]:'';
+    var addrNoPref=addrClean.slice(pref.length);
     // 市区町村を抽出（〇〇市、〇〇町、〇〇村）
-    var cityMatch=addrClean.match(/(.+?[市区町村])/);
+    var cityMatch=addrNoPref.match(/(.+?[市区町村])/);
     var city=cityMatch?cityMatch[1]:'';
     // 町名を抽出（市区町村以降の最初の部分）
-    var town=city?addrClean.slice(city.length).replace(/[0-9０-９\-－番地号]/g,'').trim():'';
+    var town=city?addrNoPref.slice(city.length).replace(/[0-9０-９\-－番地号]/g,'').trim():'';
     var cityEnc=encodeURIComponent(city);
-    var res=await fetch('https://geoapi.heartrails.com/api/json?method=getTowns&city='+cityEnc);
+    var res=await fetch('https://geoapi.heartrails.com/api/json?method=getTowns&city='+cityEnc+(pref?'&prefecture='+encodeURIComponent(pref):''));
     var data=await res.json();
     if(data.response&&data.response.location){
       var locs=data.response.location;
