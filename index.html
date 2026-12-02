@@ -5594,6 +5594,8 @@ function applyReception(idx) {
     const panel = document.getElementById('cLA');
     if (panel) panel.innerHTML = '';
     render();
+    // 受付の車両カテゴリを車格区分に反映（空なら既存の車格を維持）
+    applyReceptionGrade(rec.car_category);
     showNotify('✅ 受付データを引き込みました: ' + (rec.customer_name||'') + ' / ' + (rec.plate||''));
   } catch(e) {
     showNotify('❌ 引き込みエラー: ' + e.message);
@@ -5625,6 +5627,8 @@ async function loadReceptionData(name, tel) {
     if (rec.dest_address) customer.destAddr = rec.dest_address;
 
     render();
+    // 受付の車両カテゴリを車格区分に反映（空なら既存の車格を維持）
+    applyReceptionGrade(rec.car_category);
     showNotify('📋 受付データを引き込みました\n' + (rec.type||'') + ' / ' + (rec.plate||'') + ' / ' + (rec.car_model||''));
   } catch(e) {
     // 受付データがなくても正常動作
@@ -5905,6 +5909,20 @@ function changeCarGrade(newGrade){
     recalcLaborByGrade();
   }
   render();
+}
+
+// ★ 受付の車両カテゴリ(car_category)を見積の車格区分に反映する（受付から読み込む4経路で共通）
+// 空・GRADE_MASTERに無い値（例：旧データの「普通車」）のときは何もせず既存の車格を維持し、falseを返す
+// changeCarGrade が customer.grade を書き換え、見積行があれば工賃の再計算を確認し、画面を描き直す
+function applyReceptionGrade(category){
+  if(!category) return false;
+  var g = GRADE_MASTER.find(function(x){ return x.name === category; });
+  if(!g){ console.warn('受付の車両カテゴリが車格区分にありません:', category); return false; }
+  changeCarGrade(category);
+  customer.gradeCoef = g.coef;
+  var gs = document.getElementById('cG');
+  if(gs) gs.value = customer.grade;
+  return true;
 }
 
 // 割増バッジ（_panelMult）は工数(h)に既に反映済みのため、現在のhをそのまま使って
@@ -7913,6 +7931,14 @@ async function applyReceptionParams() {
         customer.model = vmEntry ? (vmEntry.model || td.car_type || '') : (td.car_type || '');
       }
 
+      // 受付の車両カテゴリを車格区分に反映（車両マスターに既にある車でも受付の値を優先。空なら既存の車格を維持）
+      if(applyReceptionGrade(td.car_category) && td.plate){
+        // 直後の autoSaveM がローカルの車両マスターをクラウドへ丸ごと送るため、
+        // ここで車格をそろえておかないと、受付画面が更新した車両マスターの車格が古い値に戻ってしまう
+        var vmGrade = vMaster.find(function(v){ return v.plate === td.plate; });
+        if(vmGrade){ vmGrade.grade = customer.grade; vmGrade.gradeCoef = customer.gradeCoef; }
+      }
+
       // マスター保存・画面更新
       autoSaveM();
       render();
@@ -7966,6 +7992,7 @@ async function applyReceptionParams() {
   const type  = params.get('type');
   const note  = params.get('note');
   const receptionId = params.get('reception_id');
+  const carCategory = params.get('car_category');
 
   if (!name) return; // パラメータがなければ何もしない
 
@@ -8000,6 +8027,8 @@ async function applyReceptionParams() {
 
   // 画面に反映
   render();
+  // 受付の車両カテゴリを車格区分に反映（空なら既存の車格を維持）
+  applyReceptionGrade(carCategory);
 
   // 新規顧客かどうか判定してメッセージを変える
   if (isNewCustomer) {

@@ -338,6 +338,7 @@ textarea{resize:vertical;min-height:80px;}
               <option value="軽ワゴン">軽ワゴン</option>
               <option value="コンパクト">コンパクト</option>
               <option value="中型">中型</option>
+              <option value="ステーションワゴン">ステーションワゴン</option>
               <option value="SUV（一般）">SUV（一般）</option>
               <option value="ワンボックス（中）">ワンボックス（中）</option>
               <option value="高級車">高級車</option>
@@ -795,6 +796,7 @@ textarea{resize:vertical;min-height:80px;}
           <option value="軽ワゴン">軽ワゴン</option>
           <option value="コンパクト">コンパクト</option>
           <option value="中型">中型</option>
+          <option value="ステーションワゴン">ステーションワゴン</option>
           <option value="SUV（一般）">SUV（一般）</option>
           <option value="ワンボックス（中）">ワンボックス（中）</option>
           <option value="高級車">高級車</option>
@@ -1456,6 +1458,19 @@ async function registerPanelMaterial(btn) {
   showToast('✅ 正式登録しました。次回から正確な情報が表示されます。','success');
 }
 
+// ===== 車格係数（index.html の GRADE_MASTER と同じ値。変更時は両方そろえること） =====
+var GRADE_COEF_MAP = {
+  '軽自動車':1.0, '軽ワゴン':1.05, 'コンパクト':1.05, '中型':1.1, 'ステーションワゴン':1.15,
+  'SUV（一般）':1.15, 'ワンボックス（中）':1.15, '高級車':1.2, '高級ワンボックス':1.25,
+  '本格大型4WD（ランクル級）':1.3, 'スポーツカー':1.3, '商用バン/トラック':1.2,
+  'コンパクト外車':1.15, '中級外車':1.25, '高級外車':1.35, '外車SUV':1.4, '外車スポーツ':1.5
+};
+// 車両マスター(vehicles)に書き込む車格データを返す。未選択・対応表にない値のときは null（書き込まない）
+function getVehicleGradeData(category){
+  if(!category || !Object.prototype.hasOwnProperty.call(GRADE_COEF_MAP, category)) return null;
+  return {grade:category, grade_coef:GRADE_COEF_MAP[category]};
+}
+
 // ===== 受付保存 =====
 // 「外車・高級車」の単一区分だった旧仕様を、15区分のうち高級車・外車系カテゴリに読み替え
 var COATING_REQUIRED_CATEGORIES = ['高級車','高級ワンボックス','本格大型4WD（ランクル級）','コンパクト外車','中級外車','高級外車','外車SUV','外車スポーツ'];
@@ -1597,12 +1612,13 @@ async function saveReception() {
     var carName2 = carNameForSave;
     var carNum2 = plateForCheck;
     var carYearNorm = convertToWesternYear(get('carYear'));
+    var gradeData2 = getVehicleGradeData(get('carCategory'));
     if(carName2||carNum2){
       var existV = await supabaseQuery('vehicles','GET',null,'?plate=eq.'+encodeURIComponent(carNum2)+'&limit=1');
       if(!existV||existV.length===0){
         // 車検証OCRの「車名」欄は実質メーカー名（例：トヨタ）が入るためmakerに格納し、
         // 車種名(name)は判別できないため自動では空欄のままにする（担当者が必要なら手入力）
-        await supabaseQuery('vehicles','POST',{
+        var newVehicle = {
           maker:carName2,plate:carNum2,
           color_name:carColor,color_code:colorCode,
           customer_id:custNo,
@@ -1611,7 +1627,10 @@ async function saveReception() {
           vin:get('carVin')||'',
           year:carYearNorm||'',
           year_num:parseInt(carYearNorm)||null
-        });
+        };
+        // 車両カテゴリを選んだときだけ車格・車格係数も登録する
+        if(gradeData2){ newVehicle.grade=gradeData2.grade; newVehicle.grade_coef=gradeData2.grade_coef; }
+        await supabaseQuery('vehicles','POST',newVehicle);
       } else {
         var patchData = {};
         if(colorCode){patchData.color_code=colorCode;patchData.color_name=carColor;}
@@ -1619,6 +1638,8 @@ async function saveReception() {
         if(get('carModel')) patchData.model=get('carModel');
         if(get('carVin'))   patchData.vin=get('carVin');
         if(get('carYear')){ patchData.year=carYearNorm; patchData.year_num=parseInt(carYearNorm)||null; }
+        // 車両カテゴリを選んだときだけ車格・車格係数を上書き（未選択なら既存の車格を残す）
+        if(gradeData2){ patchData.grade=gradeData2.grade; patchData.grade_coef=gradeData2.grade_coef; }
         if(Object.keys(patchData).length>0){
           await fetch(SUPABASE_URL+'/rest/v1/vehicles?plate=eq.'+encodeURIComponent(carNum2),{
             method:'PATCH',
@@ -2818,7 +2839,22 @@ async function saveReceptionEdit() {
       headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
       body:JSON.stringify(payload)
     });
-    if(res.ok){showToast('✅ 保存しました','success');closeReceptionEditModal();loadCases();}
+    if(res.ok){
+      // 車両カテゴリを選んでいれば、同じナンバーの車両マスターの車格・車格係数も更新する
+      // （車両マスターに無いナンバーなら何も更新されない。失敗しても受付の保存は成功扱い）
+      var gradeDataE = getVehicleGradeData(payload.car_category);
+      if(gradeDataE && payload.plate){
+        try{
+          var vRes=await fetch(SUPABASE_URL+'/rest/v1/vehicles?plate=eq.'+encodeURIComponent(payload.plate),{
+            method:'PATCH',
+            headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
+            body:JSON.stringify(gradeDataE)
+          });
+          if(!vRes.ok) console.warn('車両マスターの車格更新に失敗:', vRes.status);
+        }catch(ve){ console.warn('車両マスターの車格更新エラー:', ve); }
+      }
+      showToast('✅ 保存しました','success');closeReceptionEditModal();loadCases();
+    }
     else{var err=await res.text();showToast('保存エラー: '+err,'error');}
   } catch(e){showToast('通信エラー: '+e.message,'error');}
 }
