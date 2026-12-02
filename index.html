@@ -975,6 +975,88 @@ var PANEL_ALIASES=[
   ['リヤーゲートルーフスポイラー','ルーフスポイラー','リアルーフスポイラー'],
 ];
 
+// ===== 隣接パネル（修理時に隣接パネルへぼかし塗装を自動追加するための対応表。キー・値とも PARTS_DATA のキー名） =====
+const ADJACENT_PANELS = {
+  'ボンネット': ['フロントフェンダー（右）','フロントフェンダー（左）'],
+  'フロントバンパー': ['フロントフェンダー（右）','フロントフェンダー（左）'],
+  'フロントフェンダー（右）': ['フロントバンパー','ボンネット','フロントドア（右）'],
+  'フロントフェンダー（左）': ['フロントバンパー','ボンネット','フロントドア（左）'],
+  'フロントドア（右）': ['フロントフェンダー（右）','リヤードア（右）'],
+  'フロントドア（左）': ['フロントフェンダー（左）','リヤードア（左）'],
+  'リヤードア（右）': ['フロントドア（右）','リヤーフェンダー（右）'],
+  'リヤードア（左）': ['フロントドア（左）','リヤーフェンダー（左）'],
+  'リヤーフェンダー（右）': ['リヤードア（右）','リヤーバンパー'],
+  'リヤーフェンダー（左）': ['リヤードア（左）','リヤーバンパー'],
+  'リヤーバンパー': ['リヤーフェンダー（右）','リヤーフェンダー（左）'],
+  'ルーフ': ['ボンネット','ゲート（バックドア）'],
+  'ゲート（バックドア）': ['リヤーバンパー','ルーフ'],
+  'トランクリッド': ['リヤーバンパー','リヤーフェンダー（右）','リヤーフェンダー（左）']
+};
+
+// 塗装系の工程（このいずれかが既に見積にあるパネルには、塗装を重ねて自動追加しない）
+var REPAIR_PAINT_PROCESSES = ['パネル塗装','バンパー塗装','修正パネル塗装','新品パネル塗装','ぼかし塗装'];
+
+// ★「修理」チェック時の関連作業自動追加
+// 同一パネル：下地処理（中）・本塗装（パネル塗装／バンパー塗装、どちらも無い部位は修正パネル塗装）・磨き肌調整
+// 隣接パネル（ADJACENT_PANELS）：ぼかし塗装
+// ・_autoLinked は付けない（修理を外しても関連作業は消えない。不要なら手で消す）
+// ・本塗装の候補が複数ある部位（例：リヤーフェンダーの4ドア用/2ドア用）は自動で選ばず、通知して手で選んでもらう
+// ・そのパネルに塗装系の行が既にあれば、塗装（本塗装・ぼかし）は追加しない（二重計上防止）
+function autoAddRepairRelated(partName){
+  var pd = PARTS_DATA[partName];
+  if(!pd) return;
+  var related = [];
+  var notes = [];
+  function hasPaint(p){
+    return sel.some(function(s){ return (s._part===p || s.part===p) && REPAIR_PAINT_PROCESSES.indexOf(s.process)>=0; });
+  }
+  function firstOf(list, proc){
+    for(var i=0;i<list.length;i++){ if(list[i].process===proc) return list[i]; }
+    return null;
+  }
+  // tT と同じ形の見積行を作る（工数・工賃・id 等を付ける）
+  function makeRow(t, p){
+    var h = t.hours!=null ? t.hours : 0;
+    var row = Object.assign({}, t, {part:p, h:h, _part:p, _viewTab:BODY_VIEW_TAB, _dept:getDeptName(Object.assign({}, t, {_viewTab:BODY_VIEW_TAB})), id:Date.now()+Math.random()});
+    row.cost = Math.round(h*effectiveLR(row));
+    row.price = row.cost;
+    return row;
+  }
+
+  // 同一パネル：下地処理（中）
+  var base = firstOf(pd, '下地処理（中）');
+  if(base) related.push(makeRow(base, partName));
+  // 同一パネル：本塗装
+  if(!hasPaint(partName)){
+    var paintProc = null;
+    if(pd.some(function(t){return t.process==='パネル塗装';})) paintProc = 'パネル塗装';
+    else if(pd.some(function(t){return t.process==='バンパー塗装';})) paintProc = 'バンパー塗装';
+    else if(pd.some(function(t){return t.process==='修正パネル塗装';})) paintProc = '修正パネル塗装';
+    if(paintProc){
+      var paints = pd.filter(function(t){ return t.process===paintProc; });
+      if(paints.length===1) related.push(makeRow(paints[0], partName));
+      else notes.push(partName+'の'+paintProc+'は候補が'+paints.length+'つあるため、作業一覧から選んでください');
+    }
+  }
+  // 同一パネル：磨き肌調整
+  var polish = firstOf(pd, '磨き肌調整');
+  if(polish) related.push(makeRow(polish, partName));
+
+  // 隣接パネル：ぼかし塗装（既に塗装系の行があるパネルは除く）
+  var adj = ADJACENT_PANELS[partName];
+  if(adj){
+    for(var j=0;j<adj.length;j++){
+      var adjPd = PARTS_DATA[adj[j]];
+      if(!adjPd || hasPaint(adj[j])) continue;
+      var bokashi = firstOf(adjPd, 'ぼかし塗装');
+      if(bokashi) related.push(makeRow(bokashi, adj[j]));
+    }
+  }
+
+  if(related.length>0) addItemsWithDupCheck(related);
+  if(notes.length>0) showNotify('ℹ️ '+notes.join('\n'));
+}
+
 // 部位名がどのエイリアスグループに属するかを返す（なければ -1）
 function getPartAliasGroup(name){
   for(var i=0;i<PANEL_ALIASES.length;i++){
@@ -5367,6 +5449,11 @@ function tT(part,idx,cb){
           addItemsWithDupCheck([tmp2]);
         }
       }
+    }
+
+    // 修理→関連作業の自動追加（下地処理・本塗装・磨き・隣接ぼかし）
+    if(t.process==='修理'){
+      autoAddRepairRelated(t._partKey||part);
     }
 
     // ナンバープレートまたは封印 → 行政書士依頼を強制追加
