@@ -2619,7 +2619,9 @@ function showDamageSuggestDialog(partKey, rule){
 
   var escapedKey = partKey.replace(/'/g, "\\'");
   var itemsJsonStr = JSON.stringify(rule.items);
-  var html = '<div id="damage-suggest-overlay" style="margin:0 0 12px;border:2px solid '+headerColor+';border-radius:10px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.15);">'
+  // grid-column:1 / -1 … .part-and-task（左＝車体図／右＝作業一覧の2列グリッド）の先頭に差し込むため、
+  // 全幅にまたがらせて既存の並びをずらさない（これが無いと作業一覧が左列に回り込む）
+  var html = '<div id="damage-suggest-overlay" style="grid-column:1 / -1;margin:0 0 12px;border:2px solid '+headerColor+';border-radius:10px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.15);">'
     + '<div style="background:'+headerColor+';color:white;padding:10px 16px;font-size:13px;font-weight:bold;">'
     + headerLabel + '：' + rule.label + '</div>'
     + '<div style="background:white;padding:14px 16px;">'
