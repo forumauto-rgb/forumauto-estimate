@@ -7591,6 +7591,10 @@ async function loadEstimate(estId,estNo){
       customer.discount=parseFloat(h.discount_amount)||0;
       customer.discountType=h.discount_type||'loss';
       customer.deductible=h.deductible||0;
+      // 担当者・納車予定日・メモを復元（前に開いていた見積の値が残らないよう、空でも上書きする）
+      customer.staffName=h.staff_name||'';
+      customer.deliveryDate=h.delivery_date||'';
+      customer.estNote=h.memo||'';
       customer.ajCompany=h.aj_company||'';
       customer.ajStaff=h.aj_staff||'';
       customer.paymentMemo=h.payment_memo||'';customer.chk1=h.chk1||'';customer.chk2=h.chk2||'';customer.chk3=h.chk3||'';customer.chk4=h.chk4||'';customer.chk5=h.chk5||'';customer.chk6=h.chk6||'';
