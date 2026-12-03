@@ -1558,6 +1558,145 @@ function closeDamagePropagationModal(){
   if(el) el.remove();
 }
 
+// ===== 損傷伝播チェック：入力方向・損傷段階の選択ダイアログ =====
+// 選択中の値（ダイアログを開くたびに初期化）
+var _dpSelDir = '';
+var _dpSelSev = '';
+// 車の上面図の周りに置く方向ボタン（前方が上。left/top は配置エリア内の px）
+var DP_DIR_BUTTONS = [
+  { key: 'front_left',   text: '前部左',   left: 52,  top: 20 },
+  { key: 'front_center', text: '前部中央', left: 132, top: 20 },
+  { key: 'front_right',  text: '前部右',   left: 212, top: 20 },
+  { key: 'angle_10_11',  text: '10-11時',  left: 4,   top: 76 },
+  { key: 'angle_9_10',   text: '9-10時',   left: 4,   top: 126 },
+  { key: 'angle_1_2',    text: '1-2時',    left: 260, top: 76 },
+  { key: 'angle_2_3',    text: '2-3時',    left: 260, top: 126 },
+  { key: 'side_left',    text: '左側面',   left: 4,   top: 178 },
+  { key: 'side_right',   text: '右側面',   left: 260, top: 178 },
+  { key: 'rear_left',    text: '後部左',   left: 52,  top: 336 },
+  { key: 'rear_center',  text: '後部中央', left: 132, top: 336 },
+  { key: 'rear_right',   text: '後部右',   left: 212, top: 336 }
+];
+var DP_SEV_BUTTONS = [
+  { key: 'minor',  text: '小破', bg: '#e8f5e9', color: '#2e7d32' },
+  { key: 'medium', text: '中破', bg: '#fff8e1', color: '#f57f17' },
+  { key: 'major',  text: '大破', bg: '#ffebee', color: '#c62828' }
+];
+
+function openDamagePropagationSelector(){
+  closeDamagePropagationSelector();
+  _dpSelDir = '';
+  _dpSelSev = '';
+  var h = '';
+  h += '<div style="background:#fff;border-radius:12px;padding:18px;max-width:640px;width:100%;max-height:92vh;overflow-y:auto;box-sizing:border-box;font-size:13px;line-height:1.5;">';
+  h += '<div style="font-size:16px;font-weight:bold;color:#1a3a6b;margin-bottom:4px;">💥 損傷伝播チェック</div>';
+  h += '<div style="font-size:12px;color:#666;margin-bottom:12px;">衝撃が入った方向と損傷の段階を選ぶと、波及して損傷しやすい部位を一覧で表示します。</div>';
+  h += '<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;justify-content:center;">';
+  // 左側：車の上面図と方向ボタン
+  h += '<div style="position:relative;width:340px;height:390px;flex-shrink:0;">';
+  h += '<svg viewBox="0 0 120 220" width="120" height="220" style="position:absolute;left:110px;top:88px;">';
+  h += '<rect x="14" y="6" width="92" height="208" rx="30" ry="34" fill="#eef2f8" stroke="#1a3a6b" stroke-width="3"/>';
+  h += '<path d="M28 62 Q60 46 92 62 L86 84 Q60 76 34 84 Z" fill="#b3c6e0" stroke="#1a3a6b" stroke-width="1.5"/>';
+  h += '<rect x="32" y="90" width="56" height="70" rx="6" fill="#dde6f2" stroke="#1a3a6b" stroke-width="1.5"/>';
+  h += '<path d="M34 166 Q60 172 86 166 L90 182 Q60 192 30 182 Z" fill="#b3c6e0" stroke="#1a3a6b" stroke-width="1.5"/>';
+  h += '<rect x="6" y="40" width="10" height="28" rx="3" fill="#333"/>';
+  h += '<rect x="104" y="40" width="10" height="28" rx="3" fill="#333"/>';
+  h += '<rect x="6" y="156" width="10" height="28" rx="3" fill="#333"/>';
+  h += '<rect x="104" y="156" width="10" height="28" rx="3" fill="#333"/>';
+  h += '<text x="60" y="30" text-anchor="middle" font-size="13" font-weight="bold" fill="#1a3a6b">▲ 前</text>';
+  h += '<text x="60" y="206" text-anchor="middle" font-size="12" fill="#1a3a6b">後</text>';
+  h += '</svg>';
+  DP_DIR_BUTTONS.forEach(function(b){
+    h += '<button type="button" id="dp-dir-' + b.key + '" onclick="selectDamagePropagationDir(\'' + b.key + '\')"';
+    h += ' style="position:absolute;left:' + b.left + 'px;top:' + b.top + 'px;width:76px;min-height:44px;padding:4px 2px;background:#fff;color:#1a3a6b;border:2px solid #b0bec5;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer;">';
+    h += b.text + '</button>';
+  });
+  h += '</div>';
+  // 右側：損傷段階・選択状態・表示ボタン
+  h += '<div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:10px;">';
+  h += '<div style="font-size:13px;font-weight:bold;color:#1a3a6b;">損傷段階</div>';
+  h += '<div style="display:flex;gap:8px;">';
+  DP_SEV_BUTTONS.forEach(function(s){
+    h += '<button type="button" id="dp-sev-' + s.key + '" onclick="selectDamagePropagationSev(\'' + s.key + '\')"';
+    h += ' style="flex:1;min-height:44px;background:' + s.bg + ';color:' + s.color + ';border:2px solid ' + s.bg + ';border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;">';
+    h += s.text + '</button>';
+  });
+  h += '</div>';
+  h += '<div id="dp-sel-status" style="background:#f5f7fb;border-radius:6px;padding:8px 10px;font-size:12px;color:#333;min-height:40px;"></div>';
+  h += '<button type="button" id="dp-show-btn" onclick="showSelectedDamagePropagation()" disabled';
+  h += ' style="min-height:44px;background:#1a3a6b;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;">損傷パターンを表示</button>';
+  h += '<button type="button" onclick="closeDamagePropagationSelector()"';
+  h += ' style="min-height:44px;background:#e0e0e0;color:#333;border:none;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;">閉じる</button>';
+  h += '</div>';
+  h += '</div>';
+  h += '</div>';
+  var ov = document.createElement('div');
+  ov.id = 'damage-propagation-selector';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9990;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
+  ov.innerHTML = h;
+  ov.addEventListener('click', function(e){ if(e.target === ov) closeDamagePropagationSelector(); });
+  document.body.appendChild(ov);
+  updateDamagePropagationSelector();
+}
+
+function selectDamagePropagationDir(key){
+  _dpSelDir = key;
+  updateDamagePropagationSelector();
+}
+
+function selectDamagePropagationSev(key){
+  _dpSelSev = key;
+  updateDamagePropagationSelector();
+}
+
+// 選択状態（青枠）・選択表示テキスト・表示ボタンの有効/無効を更新する
+function updateDamagePropagationSelector(){
+  DP_DIR_BUTTONS.forEach(function(b){
+    var el = document.getElementById('dp-dir-' + b.key);
+    if(!el) return;
+    var on = (b.key === _dpSelDir);
+    el.style.borderColor = on ? '#1565c0' : '#b0bec5';
+    el.style.background = on ? '#e3f2fd' : '#fff';
+    el.style.boxShadow = on ? '0 0 0 2px #1565c0' : 'none';
+  });
+  DP_SEV_BUTTONS.forEach(function(s){
+    var el = document.getElementById('dp-sev-' + s.key);
+    if(!el) return;
+    var on = (s.key === _dpSelSev);
+    el.style.borderColor = on ? '#1565c0' : s.bg;
+    el.style.boxShadow = on ? '0 0 0 2px #1565c0' : 'none';
+  });
+  var st = document.getElementById('dp-sel-status');
+  if(st){
+    var dirText = _dpSelDir && IMPACT_DIRECTIONS[_dpSelDir] ? IMPACT_DIRECTIONS[_dpSelDir].label + '（' + IMPACT_DIRECTIONS[_dpSelDir].clock + '）' : '未選択';
+    var sevText = _dpSelSev ? (DAMAGE_SEVERITY_LABELS[_dpSelSev] || _dpSelSev) : '未選択';
+    var s = '';
+    s += '方向：<b>' + escHtml(dirText) + '</b><br>';
+    s += '段階：<b>' + escHtml(sevText) + '</b>';
+    if(!_dpSelDir || !_dpSelSev) s += '<br><span style="color:#888;">方向と段階の両方を選んでください</span>';
+    st.innerHTML = s;
+  }
+  var btn = document.getElementById('dp-show-btn');
+  if(btn){
+    var ready = !!(_dpSelDir && _dpSelSev);
+    btn.disabled = !ready;
+    btn.style.opacity = ready ? '1' : '0.4';
+    btn.style.cursor = ready ? 'pointer' : 'not-allowed';
+  }
+}
+
+function showSelectedDamagePropagation(){
+  if(!_dpSelDir || !_dpSelSev) return;
+  var dir = _dpSelDir, sev = _dpSelSev;
+  closeDamagePropagationSelector();
+  showDamagePropagationModal(dir, sev);
+}
+
+function closeDamagePropagationSelector(){
+  var el = document.getElementById('damage-propagation-selector');
+  if(el) el.remove();
+}
+
 // 塗装系の工程（このいずれかが既に見積にあるパネルには、塗装を重ねて自動追加しない）
 var REPAIR_PAINT_PROCESSES = ['パネル塗装','バンパー塗装','修正パネル塗装','新品パネル塗装','ぼかし塗装'];
 
@@ -6614,7 +6753,8 @@ function renderSelectedTasks(fullMode){
   var lH=fullMode?'calc(100vh - 160px)':'auto';
   if(!sel.length){
     return '<div class="card" style="text-align:center;color:#999;padding:40px">\u4f5c\u696d\u304c\u9078\u629e\u3055\u308c\u3066\u3044\u307e\u305b\u3093'
-      +'<div style="margin-top:14px"><button onclick="openFreeItemModal()" style="background:#fff;color:#1a3a6b;border:2px solid #1a3a6b;border-radius:6px;padding:8px 16px;font-size:12px;font-weight:bold;cursor:pointer;">\u270f\ufe0f \u81ea\u7531\u5165\u529b\u3067\u4f5c\u696d\u3092\u8ffd\u52a0</button></div>'
+      +'<div style="margin-top:14px"><button onclick="openFreeItemModal()" style="background:#fff;color:#1a3a6b;border:2px solid #1a3a6b;border-radius:6px;padding:8px 16px;font-size:12px;font-weight:bold;cursor:pointer;">\u270f\ufe0f \u81ea\u7531\u5165\u529b\u3067\u4f5c\u696d\u3092\u8ffd\u52a0</button>'
+      +'<button onclick="openDamagePropagationSelector()" style="margin-left:8px;background:#fff;color:#1a3a6b;border:2px solid #1a3a6b;border-radius:6px;padding:8px 16px;font-size:12px;font-weight:bold;cursor:pointer;">💥 損傷伝播チェック</button></div>'
       +'</div>';
   }
   var h='<div class="card" style="padding:0;overflow:hidden">';
@@ -6623,6 +6763,7 @@ function renderSelectedTasks(fullMode){
   h+='<div style="display:flex;gap:6px;align-items:center;">';
   h+='<button onclick="clearEstimate()" style="background:#e53935;color:white;border:none;border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;">🗑 作業クリア</button>';
   h+='<button onclick="openFreeItemModal()" style="background:#fff;color:#1a3a6b;border:2px solid #1a3a6b;border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;">✏️ 自由入力追加</button>';
+  h+='<button onclick="openDamagePropagationSelector()" style="background:#fff;color:#1a3a6b;border:2px solid #1a3a6b;border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;">💥 損傷伝播チェック</button>';
   h+='<button onclick="showReasonList()" style="background:#fff;color:#1a3a6b;border:2px solid #1a3a6b;border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;">📋 理由一覧</button>';
   h+='<button class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:white;border-color:rgba(255,255,255,0.3)" onclick="goToPreviewTab();">見積書 &rarr;</button>';
   h+='</div>';
