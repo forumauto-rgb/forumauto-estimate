@@ -993,6 +993,571 @@ const ADJACENT_PANELS = {
   'トランクリッド': ['リヤーバンパー','リヤーフェンダー（右）','リヤーフェンダー（左）']
 };
 
+var IMPACT_DIRECTIONS = {
+  'front_left':    { label: '前部左入力',       clock: '左バンパー',    zone: 'front' },
+  'front_center':  { label: '前部中央入力',     clock: '中央バンパー',  zone: 'front' },
+  'front_right':   { label: '前部右入力',       clock: '右バンパー',    zone: 'front' },
+  'angle_9_10':    { label: '斜め入力（9-10時）', clock: '左前方斜め',  zone: 'front_angle' },
+  'angle_10_11':   { label: '斜め入力（10-11時）',clock: '左前方浅角',  zone: 'front_angle' },
+  'angle_1_2':     { label: '斜め入力（1-2時）',  clock: '右前方斜め',  zone: 'front_angle' },
+  'angle_2_3':     { label: '斜め入力（2-3時）',  clock: '右前方浅角',  zone: 'front_angle' },
+  'side_left':     { label: '左側面入力',       clock: '左ドア部分',    zone: 'side' },
+  'side_right':    { label: '右側面入力',       clock: '右ドア部分',    zone: 'side' },
+  'rear_left':     { label: '後部左入力',       clock: '左リヤー',      zone: 'rear' },
+  'rear_center':   { label: '後部中央入力',     clock: '中央リヤー',    zone: 'rear' },
+  'rear_right':    { label: '後部右入力',       clock: '右リヤー',      zone: 'rear' }
+};
+
+var DAMAGE_TYPE_LABELS = {
+  'direct':      { label: '直接損傷',   color: '#E24B4A', icon: '🔴' },
+  'buckling':    { label: '座屈',       color: '#F0997B', icon: '🟠' },
+  'pull':        { label: '引っ張り',   color: '#EF9F27', icon: '🟡' },
+  'propagation': { label: '伝播',       color: '#D4A843', icon: '🟡' },
+  'check':       { label: '要点検',     color: '#5B9BD5', icon: '🔵' }
+};
+
+var DAMAGE_PROPAGATION_MAP = {
+  'front_left': {
+    'minor': {
+      description: '小破：Frクロスメンバまで',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'left' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: '左Frフェンダー', damage_type: 'direct', side: 'left' },
+        { name: '右サイドメンバ前部', damage_type: 'check', side: 'right', note: 'クロスメンバ経由で衝撃が伝わる' }
+      ]
+    },
+    'medium': {
+      description: '中破：左サイドメンバ中央の衝撃吸収波形部まで',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'left' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: '左Frフェンダー', damage_type: 'direct', side: 'left' },
+        { name: '左サイドメンバ', damage_type: 'direct', side: 'left', note: '中央の衝撃吸収波形部まで損傷' },
+        { name: '右サイドメンバ前部', damage_type: 'buckling', side: 'right', note: 'クロスメンバが右サイドメンバを左に引っ張り座屈' },
+        { name: 'ラジエータコアサポート', damage_type: 'check', side: 'center' },
+        { name: 'フード', damage_type: 'check', side: 'left' }
+      ]
+    },
+    'major': {
+      description: '大破：左サイドメンバ〜ダッシュ取付部まで',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'left' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: '左Frフェンダー', damage_type: 'direct', side: 'left' },
+        { name: '左サイドメンバ', damage_type: 'direct', side: 'left', note: 'ダッシュ取付部まで損傷' },
+        { name: '右サイドメンバ', damage_type: 'buckling', side: 'right', note: 'メンバー取付部で損傷' },
+        { name: 'ダッシュパネル', damage_type: 'propagation', side: 'center', note: 'サイドメンバからダッシュへ伝播' },
+        { name: 'フロア', damage_type: 'propagation', side: 'center', note: 'ダッシュからフロアへ伝播' },
+        { name: 'ラジエータコアサポート', damage_type: 'direct', side: 'center' },
+        { name: 'フード', damage_type: 'direct', side: 'left' },
+        { name: '左Frピラー', damage_type: 'check', side: 'left' },
+        { name: '右Frフェンダー', damage_type: 'check', side: 'right' }
+      ]
+    }
+  },
+  'front_center': {
+    'minor': {
+      description: '小破：左右サイドフレーム前端に対称の衝撃',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'center' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: 'ラジエータコアサポート', damage_type: 'check', side: 'center' }
+      ]
+    },
+    'medium': {
+      description: '中破：左右サイドフレームが対称に座屈',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'center' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: '左サイドメンバ', damage_type: 'buckling', side: 'left', note: '対称に座屈' },
+        { name: '右サイドメンバ', damage_type: 'buckling', side: 'right', note: '対称に座屈' },
+        { name: 'ラジエータコアサポート', damage_type: 'direct', side: 'center' },
+        { name: 'フード', damage_type: 'check', side: 'center' },
+        { name: '左Frフェンダー', damage_type: 'check', side: 'left' },
+        { name: '右Frフェンダー', damage_type: 'check', side: 'right' }
+      ]
+    },
+    'major': {
+      description: '大破：左右サイドフレームが大きく対称に座屈、ダッシュ・フロアへ伝播',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'center' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: '左サイドメンバ', damage_type: 'buckling', side: 'left', note: '大きく対称に座屈' },
+        { name: '右サイドメンバ', damage_type: 'buckling', side: 'right', note: '大きく対称に座屈' },
+        { name: 'ダッシュパネル', damage_type: 'propagation', side: 'center' },
+        { name: 'フロア', damage_type: 'propagation', side: 'center' },
+        { name: 'ラジエータコアサポート', damage_type: 'direct', side: 'center' },
+        { name: 'フード', damage_type: 'direct', side: 'center' },
+        { name: '左Frフェンダー', damage_type: 'direct', side: 'left' },
+        { name: '右Frフェンダー', damage_type: 'direct', side: 'right' },
+        { name: '左Frピラー', damage_type: 'check', side: 'left' },
+        { name: '右Frピラー', damage_type: 'check', side: 'right' }
+      ]
+    }
+  },
+  'front_right': {
+    'minor': {
+      description: '小破：Frクロスメンバまで（左入力のミラー）',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'right' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: '右Frフェンダー', damage_type: 'direct', side: 'right' },
+        { name: '左サイドメンバ前部', damage_type: 'check', side: 'left', note: 'クロスメンバ経由で衝撃が伝わる' }
+      ]
+    },
+    'medium': {
+      description: '中破：右サイドメンバ中央の衝撃吸収波形部まで（左入力のミラー）',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'right' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: '右Frフェンダー', damage_type: 'direct', side: 'right' },
+        { name: '右サイドメンバ', damage_type: 'direct', side: 'right', note: '中央の衝撃吸収波形部まで損傷' },
+        { name: '左サイドメンバ前部', damage_type: 'buckling', side: 'left', note: 'クロスメンバが左サイドメンバを右に引っ張り座屈' },
+        { name: 'ラジエータコアサポート', damage_type: 'check', side: 'center' },
+        { name: 'フード', damage_type: 'check', side: 'right' }
+      ]
+    },
+    'major': {
+      description: '大破：右サイドメンバ〜ダッシュ取付部まで（左入力のミラー）',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'right' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: '右Frフェンダー', damage_type: 'direct', side: 'right' },
+        { name: '右サイドメンバ', damage_type: 'direct', side: 'right', note: 'ダッシュ取付部まで損傷' },
+        { name: '左サイドメンバ', damage_type: 'buckling', side: 'left', note: 'メンバー取付部で損傷' },
+        { name: 'ダッシュパネル', damage_type: 'propagation', side: 'center', note: 'サイドメンバからダッシュへ伝播' },
+        { name: 'フロア', damage_type: 'propagation', side: 'center', note: 'ダッシュからフロアへ伝播' },
+        { name: 'ラジエータコアサポート', damage_type: 'direct', side: 'center' },
+        { name: 'フード', damage_type: 'direct', side: 'right' },
+        { name: '右Frピラー', damage_type: 'check', side: 'right' },
+        { name: '左Frフェンダー', damage_type: 'check', side: 'left' }
+      ]
+    }
+  },
+  'angle_9_10': {
+    'minor': {
+      description: '小破：左サイドメンバ前部が後方＋内側に座屈（9-10時・左前方斜め）',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'left' },
+        { name: '左Frフェンダー', damage_type: 'direct', side: 'left' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: '左サイドメンバ前部', damage_type: 'buckling', side: 'left', note: '後方＋内側に座屈（斜めの力が分解される）' }
+      ]
+    },
+    'medium': {
+      description: '中破：左サイドメンバが後方＋内側、右サイドメンバ中部が外側に座屈（9-10時・左前方斜め）',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'left' },
+        { name: '左Frフェンダー', damage_type: 'direct', side: 'left' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: '左サイドメンバ前部', damage_type: 'buckling', side: 'left', note: '後方＋内側に座屈（斜めの力が分解される）' },
+        { name: '左サイドメンバ', damage_type: 'buckling', side: 'left', note: '後方＋内側に座屈' },
+        { name: '右サイドメンバ中部', damage_type: 'buckling', side: 'right', note: '外側（右）に座屈 ← 正面入力と逆方向' },
+        { name: 'フード', damage_type: 'check', side: 'left' },
+        { name: 'ラジエータコアサポート', damage_type: 'check', side: 'center' }
+      ]
+    },
+    'major': {
+      description: '大破：左右サイドメンバの座屈がダッシュ・フロアへ伝播（9-10時・左前方斜め）',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'left' },
+        { name: '左Frフェンダー', damage_type: 'direct', side: 'left' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: '左サイドメンバ前部', damage_type: 'buckling', side: 'left', note: '後方＋内側に座屈（斜めの力が分解される）' },
+        { name: '左サイドメンバ', damage_type: 'buckling', side: 'left', note: '後方＋内側に座屈' },
+        { name: '右サイドメンバ中部', damage_type: 'buckling', side: 'right', note: '外側（右）に座屈 ← 正面入力と逆方向' },
+        { name: 'フード', damage_type: 'direct', side: 'left' },
+        { name: 'ラジエータコアサポート', damage_type: 'direct', side: 'center' },
+        { name: 'ダッシュパネル', damage_type: 'propagation', side: 'center', note: 'サイドメンバからダッシュへ伝播' },
+        { name: 'フロア', damage_type: 'propagation', side: 'center', note: 'ダッシュからフロアへ伝播' },
+        { name: '左Frピラー', damage_type: 'check', side: 'left' }
+      ]
+    }
+  },
+  'angle_10_11': {
+    'minor': {
+      description: '小破：左サイドメンバ前部が後方に座屈＋左右のずれ（10-11時・左前方浅角）',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'left' },
+        { name: '左Frフェンダー', damage_type: 'direct', side: 'left' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: '左サイドメンバ前部', damage_type: 'buckling', side: 'left', note: '後方に座屈＋左右のずれ（角度が浅い）' }
+      ]
+    },
+    'medium': {
+      description: '中破：左サイドメンバが後方に座屈、右サイドメンバ中部に左右のずれ（10-11時・左前方浅角）',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'left' },
+        { name: '左Frフェンダー', damage_type: 'direct', side: 'left' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: '左サイドメンバ前部', damage_type: 'buckling', side: 'left', note: '後方に座屈＋左右のずれ（角度が浅い）' },
+        { name: '左サイドメンバ', damage_type: 'buckling', side: 'left', note: '後方に座屈＋左右のずれ' },
+        { name: '右サイドメンバ中部', damage_type: 'buckling', side: 'right', note: '左右のずれ' },
+        { name: 'フード', damage_type: 'check', side: 'left' },
+        { name: 'ラジエータコアサポート', damage_type: 'check', side: 'center' }
+      ]
+    },
+    'major': {
+      description: '大破：左右のずれが大きく、ダッシュ・フロアへ伝播（10-11時・左前方浅角）',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'left' },
+        { name: '左Frフェンダー', damage_type: 'direct', side: 'left' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: '左サイドメンバ前部', damage_type: 'buckling', side: 'left', note: '後方に座屈＋左右のずれ（角度が浅い）' },
+        { name: '左サイドメンバ', damage_type: 'buckling', side: 'left', note: '後方に座屈＋左右のずれ大' },
+        { name: '右サイドメンバ中部', damage_type: 'buckling', side: 'right', note: '左右のずれ大' },
+        { name: 'フード', damage_type: 'direct', side: 'left' },
+        { name: 'ラジエータコアサポート', damage_type: 'direct', side: 'center' },
+        { name: 'ダッシュパネル', damage_type: 'propagation', side: 'center', note: 'サイドメンバからダッシュへ伝播' },
+        { name: 'フロア', damage_type: 'propagation', side: 'center', note: 'ダッシュからフロアへ伝播' },
+        { name: '左Frピラー', damage_type: 'check', side: 'left' },
+        { name: '右Frフェンダー', damage_type: 'check', side: 'right' }
+      ]
+    }
+  },
+  'angle_1_2': {
+    'minor': {
+      description: '小破：右サイドメンバ前部が後方＋内側に座屈（1-2時・右前方斜め／9-10時のミラー）',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'right' },
+        { name: '右Frフェンダー', damage_type: 'direct', side: 'right' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: '右サイドメンバ前部', damage_type: 'buckling', side: 'right', note: '後方＋内側に座屈（斜めの力が分解される）' }
+      ]
+    },
+    'medium': {
+      description: '中破：右サイドメンバが後方＋内側、左サイドメンバ中部が外側に座屈（1-2時・右前方斜め／9-10時のミラー）',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'right' },
+        { name: '右Frフェンダー', damage_type: 'direct', side: 'right' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: '右サイドメンバ前部', damage_type: 'buckling', side: 'right', note: '後方＋内側に座屈（斜めの力が分解される）' },
+        { name: '右サイドメンバ', damage_type: 'buckling', side: 'right', note: '後方＋内側に座屈' },
+        { name: '左サイドメンバ中部', damage_type: 'buckling', side: 'left', note: '外側（左）に座屈 ← 正面入力と逆方向' },
+        { name: 'フード', damage_type: 'check', side: 'right' },
+        { name: 'ラジエータコアサポート', damage_type: 'check', side: 'center' }
+      ]
+    },
+    'major': {
+      description: '大破：左右サイドメンバの座屈がダッシュ・フロアへ伝播（1-2時・右前方斜め／9-10時のミラー）',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'right' },
+        { name: '右Frフェンダー', damage_type: 'direct', side: 'right' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: '右サイドメンバ前部', damage_type: 'buckling', side: 'right', note: '後方＋内側に座屈（斜めの力が分解される）' },
+        { name: '右サイドメンバ', damage_type: 'buckling', side: 'right', note: '後方＋内側に座屈' },
+        { name: '左サイドメンバ中部', damage_type: 'buckling', side: 'left', note: '外側（左）に座屈 ← 正面入力と逆方向' },
+        { name: 'フード', damage_type: 'direct', side: 'right' },
+        { name: 'ラジエータコアサポート', damage_type: 'direct', side: 'center' },
+        { name: 'ダッシュパネル', damage_type: 'propagation', side: 'center', note: 'サイドメンバからダッシュへ伝播' },
+        { name: 'フロア', damage_type: 'propagation', side: 'center', note: 'ダッシュからフロアへ伝播' },
+        { name: '右Frピラー', damage_type: 'check', side: 'right' }
+      ]
+    }
+  },
+  'angle_2_3': {
+    'minor': {
+      description: '小破：右サイドメンバ前部が後方に座屈＋左右のずれ（2-3時・右前方浅角／10-11時のミラー）',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'right' },
+        { name: '右Frフェンダー', damage_type: 'direct', side: 'right' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: '右サイドメンバ前部', damage_type: 'buckling', side: 'right', note: '後方に座屈＋左右のずれ（角度が浅い）' }
+      ]
+    },
+    'medium': {
+      description: '中破：右サイドメンバが後方に座屈、左サイドメンバ中部に左右のずれ（2-3時・右前方浅角／10-11時のミラー）',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'right' },
+        { name: '右Frフェンダー', damage_type: 'direct', side: 'right' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: '右サイドメンバ前部', damage_type: 'buckling', side: 'right', note: '後方に座屈＋左右のずれ（角度が浅い）' },
+        { name: '右サイドメンバ', damage_type: 'buckling', side: 'right', note: '後方に座屈＋左右のずれ' },
+        { name: '左サイドメンバ中部', damage_type: 'buckling', side: 'left', note: '左右のずれ' },
+        { name: 'フード', damage_type: 'check', side: 'right' },
+        { name: 'ラジエータコアサポート', damage_type: 'check', side: 'center' }
+      ]
+    },
+    'major': {
+      description: '大破：左右のずれが大きく、ダッシュ・フロアへ伝播（2-3時・右前方浅角／10-11時のミラー）',
+      parts: [
+        { name: 'Frバンパー', damage_type: 'direct', side: 'right' },
+        { name: '右Frフェンダー', damage_type: 'direct', side: 'right' },
+        { name: 'Frクロスメンバ', damage_type: 'direct', side: 'center' },
+        { name: '右サイドメンバ前部', damage_type: 'buckling', side: 'right', note: '後方に座屈＋左右のずれ（角度が浅い）' },
+        { name: '右サイドメンバ', damage_type: 'buckling', side: 'right', note: '後方に座屈＋左右のずれ大' },
+        { name: '左サイドメンバ中部', damage_type: 'buckling', side: 'left', note: '左右のずれ大' },
+        { name: 'フード', damage_type: 'direct', side: 'right' },
+        { name: 'ラジエータコアサポート', damage_type: 'direct', side: 'center' },
+        { name: 'ダッシュパネル', damage_type: 'propagation', side: 'center', note: 'サイドメンバからダッシュへ伝播' },
+        { name: 'フロア', damage_type: 'propagation', side: 'center', note: 'ダッシュからフロアへ伝播' },
+        { name: '右Frピラー', damage_type: 'check', side: 'right' },
+        { name: '左Frフェンダー', damage_type: 'check', side: 'left' }
+      ]
+    }
+  },
+  'side_left': {
+    'minor': {
+      description: '小破：左ドア・左センターピラー・左サイドシルまで（左側面入力）',
+      parts: [
+        { name: '左サイドシル', damage_type: 'direct', side: 'left' },
+        { name: '左センターピラー', damage_type: 'direct', side: 'left' },
+        { name: '左ドア', damage_type: 'direct', side: 'left' },
+        { name: '左Rrドア', damage_type: 'check', side: 'left', note: '隣接パネル点検' }
+      ]
+    },
+    'medium': {
+      description: '中破：マッチ箱を横から押したように、ルーフサイド・ルーフが左右に座屈（左側面入力）',
+      parts: [
+        { name: '左サイドシル', damage_type: 'direct', side: 'left' },
+        { name: '左センターピラー', damage_type: 'direct', side: 'left' },
+        { name: '左ドア', damage_type: 'direct', side: 'left' },
+        { name: '左Rrドア', damage_type: 'check', side: 'left', note: '隣接パネル点検' },
+        { name: '左ルーフサイド', damage_type: 'buckling', side: 'left', note: '左右に座屈（マッチ箱変形）' },
+        { name: 'ルーフパネル', damage_type: 'buckling', side: 'center', note: '左右に座屈' },
+        { name: '左ロッカー', damage_type: 'buckling', side: 'left' },
+        { name: 'フロアパネル', damage_type: 'check', side: 'center', note: '「く」の字変形の影響確認' }
+      ]
+    },
+    'major': {
+      description: '大破：車体が「く」の字に変形し、前後ピラー・フロアへ伝播（左側面入力）',
+      parts: [
+        { name: '左サイドシル', damage_type: 'direct', side: 'left' },
+        { name: '左センターピラー', damage_type: 'direct', side: 'left' },
+        { name: '左ドア', damage_type: 'direct', side: 'left' },
+        { name: '左Rrドア', damage_type: 'check', side: 'left', note: '隣接パネル点検' },
+        { name: '左ルーフサイド', damage_type: 'buckling', side: 'left', note: '左右に座屈（マッチ箱変形）' },
+        { name: 'ルーフパネル', damage_type: 'direct', side: 'center', note: '「く」の字に変形' },
+        { name: '左ロッカー', damage_type: 'buckling', side: 'left' },
+        { name: 'フロアパネル', damage_type: 'propagation', side: 'center' },
+        { name: '左Frピラー', damage_type: 'propagation', side: 'left' },
+        { name: '左Rrピラー', damage_type: 'propagation', side: 'left' },
+        { name: 'ダッシュパネル', damage_type: 'propagation', side: 'center', note: '「く」の字変形がフロント側へ伝播' },
+        { name: '左Rrクォーターパネル', damage_type: 'propagation', side: 'left', note: '「く」の字変形がリア側へ伝播' }
+      ]
+    }
+  },
+  'side_right': {
+    'minor': {
+      description: '小破：右ドア・右センターピラー・右サイドシルまで（右側面入力／左側面入力のミラー）',
+      parts: [
+        { name: '右サイドシル', damage_type: 'direct', side: 'right' },
+        { name: '右センターピラー', damage_type: 'direct', side: 'right' },
+        { name: '右ドア', damage_type: 'direct', side: 'right' },
+        { name: '右Rrドア', damage_type: 'check', side: 'right', note: '隣接パネル点検' }
+      ]
+    },
+    'medium': {
+      description: '中破：マッチ箱を横から押したように、ルーフサイド・ルーフが左右に座屈（右側面入力／左側面入力のミラー）',
+      parts: [
+        { name: '右サイドシル', damage_type: 'direct', side: 'right' },
+        { name: '右センターピラー', damage_type: 'direct', side: 'right' },
+        { name: '右ドア', damage_type: 'direct', side: 'right' },
+        { name: '右Rrドア', damage_type: 'check', side: 'right', note: '隣接パネル点検' },
+        { name: '右ルーフサイド', damage_type: 'buckling', side: 'right', note: '左右に座屈（マッチ箱変形）' },
+        { name: 'ルーフパネル', damage_type: 'buckling', side: 'center', note: '左右に座屈' },
+        { name: '右ロッカー', damage_type: 'buckling', side: 'right' },
+        { name: 'フロアパネル', damage_type: 'check', side: 'center', note: '「く」の字変形の影響確認' }
+      ]
+    },
+    'major': {
+      description: '大破：車体が「く」の字に変形し、前後ピラー・フロアへ伝播（右側面入力／左側面入力のミラー）',
+      parts: [
+        { name: '右サイドシル', damage_type: 'direct', side: 'right' },
+        { name: '右センターピラー', damage_type: 'direct', side: 'right' },
+        { name: '右ドア', damage_type: 'direct', side: 'right' },
+        { name: '右Rrドア', damage_type: 'check', side: 'right', note: '隣接パネル点検' },
+        { name: '右ルーフサイド', damage_type: 'buckling', side: 'right', note: '左右に座屈（マッチ箱変形）' },
+        { name: 'ルーフパネル', damage_type: 'direct', side: 'center', note: '「く」の字に変形' },
+        { name: '右ロッカー', damage_type: 'buckling', side: 'right' },
+        { name: 'フロアパネル', damage_type: 'propagation', side: 'center' },
+        { name: '右Frピラー', damage_type: 'propagation', side: 'right' },
+        { name: '右Rrピラー', damage_type: 'propagation', side: 'right' },
+        { name: 'ダッシュパネル', damage_type: 'propagation', side: 'center', note: '「く」の字変形がフロント側へ伝播' },
+        { name: '右Rrクォーターパネル', damage_type: 'propagation', side: 'right', note: '「く」の字変形がリア側へ伝播' }
+      ]
+    }
+  },
+  'rear_left': {
+    'minor': {
+      description: '小破：Rrバンパー・左Rrフェンダー・Rrエンドパネルまで（後部左入力）',
+      parts: [
+        { name: 'Rrバンパー', damage_type: 'direct', side: 'left' },
+        { name: '左Rrフェンダー', damage_type: 'direct', side: 'left' },
+        { name: 'Rrエンドパネル', damage_type: 'direct', side: 'center' },
+        { name: 'トランクフロア後部', damage_type: 'check', side: 'center', note: 'トランクフロアへの伝播確認' }
+      ]
+    },
+    'medium': {
+      description: '中破：トランクフロア・左Rrサイドメンバ・Rrクロスメンバが座屈（後部左入力）',
+      parts: [
+        { name: 'Rrバンパー', damage_type: 'direct', side: 'left' },
+        { name: '左Rrフェンダー', damage_type: 'direct', side: 'left' },
+        { name: 'Rrエンドパネル', damage_type: 'direct', side: 'center' },
+        { name: 'トランクフロア後部', damage_type: 'check', side: 'center', note: 'トランクフロアへの伝播確認' },
+        { name: 'トランクフロア', damage_type: 'buckling', side: 'center', note: 'トランクフロアを通じて広範囲に伝播' },
+        { name: '左Rrサイドメンバ', damage_type: 'buckling', side: 'left' },
+        { name: 'Rrクロスメンバ', damage_type: 'buckling', side: 'center' },
+        { name: 'トランクリッド', damage_type: 'check', side: 'center' }
+      ]
+    },
+    'major': {
+      description: '大破：トランクフロアから車体フロア・左Rrインナーパネルへ伝播（後部左入力）',
+      parts: [
+        { name: 'Rrバンパー', damage_type: 'direct', side: 'left' },
+        { name: '左Rrフェンダー', damage_type: 'direct', side: 'left' },
+        { name: 'Rrエンドパネル', damage_type: 'direct', side: 'center' },
+        { name: 'トランクフロア後部', damage_type: 'check', side: 'center', note: 'トランクフロアへの伝播確認' },
+        { name: 'トランクフロア', damage_type: 'buckling', side: 'center', note: 'トランクフロアを通じて広範囲に伝播' },
+        { name: '左Rrサイドメンバ', damage_type: 'buckling', side: 'left' },
+        { name: 'Rrクロスメンバ', damage_type: 'buckling', side: 'center' },
+        { name: 'トランクリッド', damage_type: 'check', side: 'center' },
+        { name: 'フロアパネル後部', damage_type: 'propagation', side: 'center', note: 'トランクフロアから車体フロアへ伝播' },
+        { name: '左Rrインナーパネル', damage_type: 'propagation', side: 'left' },
+        { name: '右Rrサイドメンバ', damage_type: 'check', side: 'right', note: '反対側への伝播確認' },
+        { name: 'スペアタイヤハウス', damage_type: 'check', side: 'center' }
+      ]
+    }
+  },
+  'rear_center': {
+    'minor': {
+      description: '小破：Rrバンパー・Rrエンドパネルまで（後部中央入力）',
+      parts: [
+        { name: 'Rrバンパー', damage_type: 'direct', side: 'center' },
+        { name: 'Rrエンドパネル', damage_type: 'direct', side: 'center' },
+        { name: 'トランクフロア後部', damage_type: 'check', side: 'center' }
+      ]
+    },
+    'medium': {
+      description: '中破：トランクフロア・左右Rrサイドメンバ・Rrクロスメンバが座屈（後部中央入力）',
+      parts: [
+        { name: 'Rrバンパー', damage_type: 'direct', side: 'center' },
+        { name: 'Rrエンドパネル', damage_type: 'direct', side: 'center' },
+        { name: 'トランクフロア後部', damage_type: 'check', side: 'center' },
+        { name: 'トランクフロア', damage_type: 'buckling', side: 'center', note: '左右均等に伝播' },
+        { name: '左Rrサイドメンバ', damage_type: 'buckling', side: 'left' },
+        { name: '右Rrサイドメンバ', damage_type: 'buckling', side: 'right' },
+        { name: 'Rrクロスメンバ', damage_type: 'buckling', side: 'center' },
+        { name: 'トランクリッド', damage_type: 'check', side: 'center' }
+      ]
+    },
+    'major': {
+      description: '大破：トランクフロアから車体フロア・左右Rrインナーパネルへ伝播（後部中央入力）',
+      parts: [
+        { name: 'Rrバンパー', damage_type: 'direct', side: 'center' },
+        { name: 'Rrエンドパネル', damage_type: 'direct', side: 'center' },
+        { name: 'トランクフロア後部', damage_type: 'check', side: 'center' },
+        { name: 'トランクフロア', damage_type: 'buckling', side: 'center', note: '左右均等に伝播' },
+        { name: '左Rrサイドメンバ', damage_type: 'buckling', side: 'left' },
+        { name: '右Rrサイドメンバ', damage_type: 'buckling', side: 'right' },
+        { name: 'Rrクロスメンバ', damage_type: 'buckling', side: 'center' },
+        { name: 'トランクリッド', damage_type: 'check', side: 'center' },
+        { name: 'フロアパネル後部', damage_type: 'propagation', side: 'center' },
+        { name: '左Rrインナーパネル', damage_type: 'propagation', side: 'left' },
+        { name: '右Rrインナーパネル', damage_type: 'propagation', side: 'right' },
+        { name: 'スペアタイヤハウス', damage_type: 'check', side: 'center' }
+      ]
+    }
+  },
+  'rear_right': {
+    'minor': {
+      description: '小破：Rrバンパー・右Rrフェンダー・Rrエンドパネルまで（後部右入力／後部左入力のミラー）',
+      parts: [
+        { name: 'Rrバンパー', damage_type: 'direct', side: 'right' },
+        { name: '右Rrフェンダー', damage_type: 'direct', side: 'right' },
+        { name: 'Rrエンドパネル', damage_type: 'direct', side: 'center' },
+        { name: 'トランクフロア後部', damage_type: 'check', side: 'center', note: 'トランクフロアへの伝播確認' }
+      ]
+    },
+    'medium': {
+      description: '中破：トランクフロア・右Rrサイドメンバ・Rrクロスメンバが座屈（後部右入力／後部左入力のミラー）',
+      parts: [
+        { name: 'Rrバンパー', damage_type: 'direct', side: 'right' },
+        { name: '右Rrフェンダー', damage_type: 'direct', side: 'right' },
+        { name: 'Rrエンドパネル', damage_type: 'direct', side: 'center' },
+        { name: 'トランクフロア後部', damage_type: 'check', side: 'center', note: 'トランクフロアへの伝播確認' },
+        { name: 'トランクフロア', damage_type: 'buckling', side: 'center', note: 'トランクフロアを通じて広範囲に伝播' },
+        { name: '右Rrサイドメンバ', damage_type: 'buckling', side: 'right' },
+        { name: 'Rrクロスメンバ', damage_type: 'buckling', side: 'center' },
+        { name: 'トランクリッド', damage_type: 'check', side: 'center' }
+      ]
+    },
+    'major': {
+      description: '大破：トランクフロアから車体フロア・右Rrインナーパネルへ伝播（後部右入力／後部左入力のミラー）',
+      parts: [
+        { name: 'Rrバンパー', damage_type: 'direct', side: 'right' },
+        { name: '右Rrフェンダー', damage_type: 'direct', side: 'right' },
+        { name: 'Rrエンドパネル', damage_type: 'direct', side: 'center' },
+        { name: 'トランクフロア後部', damage_type: 'check', side: 'center', note: 'トランクフロアへの伝播確認' },
+        { name: 'トランクフロア', damage_type: 'buckling', side: 'center', note: 'トランクフロアを通じて広範囲に伝播' },
+        { name: '右Rrサイドメンバ', damage_type: 'buckling', side: 'right' },
+        { name: 'Rrクロスメンバ', damage_type: 'buckling', side: 'center' },
+        { name: 'トランクリッド', damage_type: 'check', side: 'center' },
+        { name: 'フロアパネル後部', damage_type: 'propagation', side: 'center', note: 'トランクフロアから車体フロアへ伝播' },
+        { name: '右Rrインナーパネル', damage_type: 'propagation', side: 'right' },
+        { name: '左Rrサイドメンバ', damage_type: 'check', side: 'left', note: '反対側への伝播確認' },
+        { name: 'スペアタイヤハウス', damage_type: 'check', side: 'center' }
+      ]
+    }
+  }
+};
+
+// 入力方向(direction)と損傷程度(severity: minor/medium/major)から損傷伝播データを返す。該当なしは null
+function getDamagePropagation(direction, severity){
+  var dir = DAMAGE_PROPAGATION_MAP[direction];
+  if(!dir) return null;
+  return dir[severity] || null;
+}
+
+var DAMAGE_SEVERITY_LABELS = { minor: '小破', medium: '中破', major: '大破' };
+var DAMAGE_SIDE_LABELS = { left: '左', right: '右', center: '中央' };
+
+// 損傷伝播の部位一覧をモーダルで表示する（「この部位を見積に追加」ボタンは保留中のため未実装）
+function showDamagePropagationModal(direction, severity){
+  var data = getDamagePropagation(direction, severity);
+  if(!data){ alert('該当する損傷パターンがありません'); return; }
+  closeDamagePropagationModal();
+  var dirInfo = IMPACT_DIRECTIONS[direction];
+  var title = (dirInfo ? dirInfo.label : direction) + '　' + (DAMAGE_SEVERITY_LABELS[severity] || severity);
+  var h = '';
+  h += '<div style="background:#fff;border-radius:12px;padding:20px;max-width:720px;width:100%;max-height:90vh;overflow-y:auto;box-sizing:border-box;font-size:13px;line-height:1.6;">';
+  h += '<div style="font-size:16px;font-weight:bold;color:#1a3a6b;margin-bottom:6px;">💥 ' + escHtml(title) + '</div>';
+  h += '<div style="background:#f5f7fb;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#333;">' + escHtml(data.description) + '</div>';
+  h += '<table style="width:100%;border-collapse:collapse;font-size:12px;">';
+  h += '<thead><tr style="background:#1a3a6b;color:#fff;">';
+  h += '<th style="padding:6px 8px;text-align:left;">部位名</th>';
+  h += '<th style="padding:6px 8px;text-align:left;white-space:nowrap;">損傷種類</th>';
+  h += '<th style="padding:6px 8px;text-align:center;white-space:nowrap;">側</th>';
+  h += '<th style="padding:6px 8px;text-align:left;">備考</th>';
+  h += '</tr></thead><tbody>';
+  data.parts.forEach(function(p){
+    var t = DAMAGE_TYPE_LABELS[p.damage_type] || { label: p.damage_type, color: '#888', icon: '' };
+    h += '<tr style="border-bottom:1px solid #e0e0e0;">';
+    h += '<td style="padding:6px 8px;font-weight:bold;">' + escHtml(p.name) + '</td>';
+    h += '<td style="padding:6px 8px;white-space:nowrap;"><span style="display:inline-block;padding:1px 8px;border-radius:10px;background:' + t.color + ';color:#fff;font-weight:bold;">' + t.icon + ' ' + escHtml(t.label) + '</span></td>';
+    h += '<td style="padding:6px 8px;text-align:center;">' + escHtml(DAMAGE_SIDE_LABELS[p.side] || p.side || '') + '</td>';
+    h += '<td style="padding:6px 8px;color:#555;">' + escHtml(p.note || '') + '</td>';
+    h += '</tr>';
+  });
+  h += '</tbody></table>';
+  h += '<div style="display:flex;justify-content:flex-end;margin-top:14px;">';
+  h += '<button onclick="closeDamagePropagationModal()" style="min-height:44px;padding:10px 24px;background:#e0e0e0;border:none;border-radius:6px;cursor:pointer;font-size:14px;font-weight:bold;">閉じる</button>';
+  h += '</div>';
+  h += '</div>';
+  var ov = document.createElement('div');
+  ov.id = 'damage-propagation-overlay';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
+  ov.innerHTML = h;
+  ov.addEventListener('click', function(e){ if(e.target === ov) closeDamagePropagationModal(); });
+  document.body.appendChild(ov);
+}
+
+function closeDamagePropagationModal(){
+  var el = document.getElementById('damage-propagation-overlay');
+  if(el) el.remove();
+}
+
 // 塗装系の工程（このいずれかが既に見積にあるパネルには、塗装を重ねて自動追加しない）
 var REPAIR_PAINT_PROCESSES = ['パネル塗装','バンパー塗装','修正パネル塗装','新品パネル塗装','ぼかし塗装'];
 
