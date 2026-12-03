@@ -302,6 +302,7 @@ if(location.protocol==='file:'){
   <button class="tab" onclick="ST('aiassist',this)" style="background:linear-gradient(135deg,rgba(103,58,183,0.7),rgba(156,39,176,0.7));color:white;border-bottom-color:#ce93d8;position:relative;z-index:0;flex-shrink:0">🤖 AI</button>
   <button id="draftSaveBtn" onclick="saveDraft()" style="margin-left:auto;background:#1565c0;color:white;border:none;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:bold;cursor:pointer;white-space:nowrap;">💾 下書き保存</button>
   <button id="draftLoadBtn" onclick="showDraftList()" style="margin-left:4px;background:#6a1b9a;color:white;border:none;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:bold;cursor:pointer;white-space:nowrap;">📂 下書き再開</button>
+  <button id="exemplaryBtn" onclick="toggleExemplary()" style="margin-left:4px;background:#ff8f00;color:white;border:none;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:bold;cursor:pointer;white-space:nowrap;display:none;">⭐ お手本登録</button>
   <button id="printBtn" onclick="doPrint()" style="display:none;margin-left:auto;background:#e65100;color:white;border:none;border-radius:8px;padding:6px 16px;font-size:13px;font-weight:bold;cursor:pointer">&#128424; 印刷 / PDF保存</button>
   <button id="sheetBtn" onclick="saveEstimateToSheet()" style="display:none;margin-left:4px;background:#2e7d32;color:white;border:none;border-radius:6px;padding:6px 14px;font-size:13px;font-weight:bold;cursor:pointer;">📊 Sheetに保存</button>
 </div>
@@ -7795,6 +7796,7 @@ async function saveDraft(isAuto){
           var postP=await fetch(SUPABASE_URL+'/rest/v1/estimate_parts',{method:'POST',headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(allItems2)});
           if(!postP.ok){var errP=await postP.text().catch(function(){return '';});showNotify('❌ 部品代の保存に失敗しました');throw new Error('部品保存失敗: '+errP);}
       }
+        if(customer._estId!==estId) customer._isExemplary=false; // 別の見積行として保存された場合、前の見積のお手本印を引き継がない
         customer._estId=estId;
         customer._draftNo=estNo;
     // 見積IDをURLに付ける（ページ再読み込み時に同じ見積を開き直し、重複を作らない）
@@ -7888,6 +7890,72 @@ function loadOfflineDraft(){
     render();
     showNotify('✅ オフライン下書きを再開しました');
   }catch(e){showNotify('❌ 再開失敗: '+e.message);}
+}
+
+// ===== お手本見積（is_exemplary）：AIアシストの参考用に見積へ印を付ける =====
+// 検索用タグ（車名・メーカー・車格・色・部位・作業タグ）をカンマ区切りで作る
+function generateExemplaryTags(){
+  var tags = [];
+  if(customer.car) tags.push(customer.car);
+  if(customer.maker) tags.push(customer.maker);
+  if(customer.grade) tags.push(customer.grade);
+  if(customer.color) tags.push(customer.color);
+  sel.forEach(function(s){
+    if(s._part && tags.indexOf(s._part)===-1) tags.push(s._part);
+    if(s.tag && tags.indexOf(s.tag)===-1) tags.push(s.tag);
+  });
+  var direction = document.getElementById('__dpSelectedDir');
+  if(direction && direction.textContent) tags.push(direction.textContent);
+  return tags.join(',');
+}
+
+async function toggleExemplary(){
+  // 受付からの仮ID（REC-…）は estimates の行ではないため、保存済みの見積IDのときだけ進む
+  if(!isRealEstId(customer._estId)){
+    showNotify('⚠ 先に見積を保存してください');
+    return;
+  }
+  var current = customer._isExemplary || false;
+  var newVal = !current;
+  var msg = newVal ? 'この見積をお手本として登録しますか？\n\nAIアシストが今後の見積作成時に参考にします。' : 'お手本登録を解除しますか？';
+  if(!confirm(msg)) return;
+  try {
+    var tags = newVal ? generateExemplaryTags() : '';
+    var res = await fetch(SUPABASE_URL+'/rest/v1/estimates?id=eq.'+customer._estId,{
+      method:'PATCH',
+      headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json','Prefer':'return=representation'},
+      body:JSON.stringify({is_exemplary:newVal, exemplary_tags:tags})
+    });
+    if(!res.ok) throw new Error('更新失敗: '+res.status);
+    // 該当行が0件でも PATCH は成功扱いになるため、更新された行があるか確かめる
+    var rows = await res.json();
+    if(!rows || !rows.length) throw new Error('見積がクラウドに見つかりません');
+    customer._isExemplary = newVal;
+    showNotify(newVal ? '⭐ お手本として登録しました' : 'お手本登録を解除しました');
+    render();
+  } catch(e) {
+    console.error('toggleExemplary error:', e);
+    showNotify('❌ お手本登録に失敗: '+e.message);
+  }
+}
+
+// ⭐ お手本ボタンの表示切替（保存済みの見積のときだけ表示）。render() から呼ぶ
+function updateExemplaryBtn(){
+  var exBtn=document.getElementById('exemplaryBtn');
+  if(exBtn){
+    if(isRealEstId(customer._estId)){
+      exBtn.style.display='inline-block';
+      if(customer._isExemplary){
+        exBtn.textContent='⭐ お手本済み';
+        exBtn.style.background='#e65100';
+      } else {
+        exBtn.textContent='⭐ お手本登録';
+        exBtn.style.background='#ff8f00';
+      }
+    } else {
+      exBtn.style.display='none';
+    }
+  }
 }
 
 async function saveEstimate(){
@@ -8024,7 +8092,9 @@ async function saveEstimate(){
         showNotify('❌ 部品代の保存に失敗しました');
       }
     }
+    if(customer._estId !== estId) customer._isExemplary = false; // 別の見積行として保存された場合、前の見積のお手本印を引き継がない
     customer._estId = estId; // 写真自動保存用にIDを記憶
+    updateExemplaryBtn();
     setEstIdInUrl(estId); // 再読み込み時に同じ見積を開き直す
     showNotify('✅ 見積保存完了 '+estNo);
     await savePhotosToSupabase(estId, estNo);
@@ -8403,6 +8473,7 @@ async function loadEstimate(estId,estNo){
       if(h.clear_type)pc4.clear=h.clear_type;if(h.special)pc4.special=h.special;
       customer.repairType=h.repair_type||'insurance';
       customer._estId=h.id||'';
+      customer._isExemplary=h.is_exemplary||false;
       customer.insCompany=h.ins_company||'';
       customer.matProfit=(h.mat_profit!=null ? parseFloat(h.mat_profit) : null);
       premClearMatCost=parseInt(h.prem_clear_mat_cost)||0;
@@ -10956,6 +11027,7 @@ function rAI(){
 }
 
 function render(){
+  updateExemplaryBtn();
   const c=document.getElementById('TC');
   if(curTab==='estimate')c.innerHTML=renderEstimate();
   else if(curTab==='paint')c.innerHTML=renderPaint();
