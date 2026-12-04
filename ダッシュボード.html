@@ -370,6 +370,165 @@ tr:hover td { background:var(--bg3); }
 }
 .blink-complete { animation: blinkRow 1.2s ease-in-out infinite; }
 .badge-complete-alert { background:#e65100; color:#fff; animation: blinkRow 1.2s ease-in-out infinite; }
+
+/* ★ タスクボード（確認待ちリスト） */
+.task-badge {
+  display:inline-flex; align-items:center; gap:4px;
+  padding:4px 10px; border-radius:8px;
+  font-size:12px; font-weight:700; cursor:pointer;
+  transition:transform .15s, box-shadow .15s;
+  white-space:nowrap;
+}
+.task-badge:hover { transform:scale(1.05); box-shadow:0 2px 8px rgba(0,0,0,0.12); }
+.task-badge-ok { background:var(--green2); color:var(--green); }
+.task-badge-warn { background:var(--orange2); color:var(--orange); }
+.task-badge-alert { background:var(--red2); color:var(--red); animation:blinkRow 1.5s ease-in-out infinite; }
+.task-badge-none { background:var(--bg3); color:var(--txt3); }
+
+/* タスクパネル（案件行の下に展開） */
+.task-panel {
+  background:var(--bg);
+  border-top:1px solid var(--border2);
+  padding:14px 18px;
+}
+.task-panel-row {
+  display:flex; align-items:center; gap:10px;
+  padding:7px 0;
+  font-size:13px;
+  border-bottom:1px solid var(--border);
+}
+.task-panel-row:last-child { border-bottom:none; }
+.task-chk {
+  width:18px; height:18px; border-radius:5px;
+  border:2px solid var(--border2); cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  flex-shrink:0; transition:all .15s;
+  background:var(--bg2);
+}
+.task-chk:hover { border-color:var(--green); }
+.task-chk.done { background:var(--green); border-color:var(--green); }
+.task-chk.done::after { content:'✓'; color:#fff; font-size:12px; font-weight:700; }
+.task-desc { flex:1; color:var(--txt); font-weight:600; }
+.task-desc.done { text-decoration:line-through; color:var(--txt3); }
+.task-assignee {
+  padding:2px 8px; border-radius:6px;
+  font-size:11px; font-weight:700;
+}
+.ta-shinichi { background:var(--blue2); color:var(--blue); }
+.ta-hitoshi  { background:var(--red2); color:var(--red); }
+.ta-okusama  { background:var(--green2); color:var(--green); }
+.ta-miwa     { background:var(--purple2); color:var(--purple); }
+.task-due {
+  font-size:11px; color:var(--txt3); white-space:nowrap;
+}
+.task-due-over {
+  font-size:11px; color:var(--red); font-weight:700; white-space:nowrap;
+}
+.task-warn-box {
+  background:var(--orange2); border-radius:8px;
+  padding:8px 12px; margin-top:8px;
+  font-size:12px; color:var(--orange); font-weight:600;
+  display:flex; align-items:center; gap:6px;
+}
+.task-add-btn {
+  display:inline-flex; align-items:center; gap:4px;
+  padding:5px 12px; border-radius:7px;
+  font-size:12px; font-weight:700; cursor:pointer;
+  background:var(--blue2); color:var(--blue);
+  border:1px solid rgba(26,95,168,0.2);
+  margin-top:8px; font-family:var(--font);
+  transition:background .15s;
+}
+.task-add-btn:hover { background:rgba(26,95,168,0.15); }
+
+/* タスク追加モーダル */
+.task-modal-overlay {
+  display:none; position:fixed; top:0; left:0; right:0; bottom:0;
+  background:rgba(0,0,0,0.4); z-index:2000;
+  justify-content:center; align-items:center;
+}
+.task-modal-overlay.open { display:flex; }
+.task-modal {
+  background:var(--bg2); border-radius:16px;
+  padding:28px; width:400px; max-width:90vw;
+  box-shadow:0 12px 40px rgba(0,0,0,0.2);
+}
+.task-modal h3 {
+  font-size:16px; font-weight:800; margin-bottom:16px;
+  display:flex; align-items:center; gap:8px;
+}
+.task-modal label {
+  display:block; font-size:12px; font-weight:700;
+  color:var(--txt3); margin-bottom:4px; margin-top:12px;
+}
+.task-modal input, .task-modal select {
+  width:100%; padding:10px 12px; border-radius:8px;
+  border:2px solid var(--border2); background:var(--bg3);
+  font-size:14px; font-weight:600; font-family:var(--font);
+  color:var(--txt); outline:none;
+}
+.task-modal input:focus, .task-modal select:focus {
+  border-color:var(--blue);
+}
+.task-modal-btns {
+  display:flex; gap:10px; margin-top:20px; justify-content:flex-end;
+}
+.task-modal-btns button {
+  padding:10px 22px; border-radius:8px;
+  font-size:14px; font-weight:700; cursor:pointer;
+  border:1.5px solid var(--border2);
+  font-family:var(--font); transition:background .15s;
+}
+.task-save-btn { background:var(--blue); color:#fff; border-color:var(--blue); }
+.task-save-btn:hover { background:#155293; }
+.task-cancel-btn { background:var(--bg2); color:var(--txt3); }
+.task-cancel-btn:hover { background:var(--bg3); }
+
+/* AI番頭プレビューモーダル */
+.bantou-btn {
+  display:inline-flex; align-items:center; gap:6px;
+  padding:7px 16px; border-radius:9px;
+  font-size:13px; font-weight:800; cursor:pointer;
+  background:var(--line2); color:var(--line);
+  border:1.5px solid rgba(3,164,78,0.25);
+  font-family:var(--font); transition:background .15s, transform .15s;
+}
+.bantou-btn:hover { background:rgba(3,164,78,0.18); transform:scale(1.03); }
+.bantou-preview-overlay {
+  display:none; position:fixed; top:0; left:0; right:0; bottom:0;
+  background:rgba(0,0,0,0.5); z-index:2500;
+  justify-content:center; align-items:center;
+}
+.bantou-preview-overlay.open { display:flex; }
+.bantou-preview-box {
+  background:#fff; border-radius:16px;
+  width:520px; max-width:92vw; max-height:88vh;
+  box-shadow:0 16px 50px rgba(0,0,0,0.3);
+  display:flex; flex-direction:column;
+}
+.bantou-preview-header {
+  padding:14px 20px;
+  background:linear-gradient(135deg, #03a44e, #06c755);
+  border-radius:16px 16px 0 0;
+  display:flex; justify-content:space-between; align-items:center;
+}
+.bantou-preview-header h3 { font-size:15px; font-weight:800; color:#fff; margin:0; }
+.bantou-preview-body {
+  padding:20px; overflow-y:auto; flex:1;
+  font-family:var(--font); font-size:14px;
+  line-height:1.9; white-space:pre-wrap;
+  color:#333; background:#f0efe8;
+}
+.bantou-preview-footer {
+  padding:14px 20px; border-top:1px solid #e5e7eb;
+  display:flex; gap:10px; justify-content:flex-end;
+}
+.bantou-preview-footer button {
+  padding:10px 22px; border-radius:8px;
+  font-size:14px; font-weight:700; cursor:pointer;
+  border:1.5px solid var(--border2);
+  font-family:var(--font); transition:background .15s;
+}
 </style>
 </head>
 <body>
@@ -539,17 +698,18 @@ tr:hover td { background:var(--bg3); }
   <div class="cases-wrap" id="casesSection">
     <div class="cases-head">
       <div class="cases-head-title">🔧 現在の修理案件</div>
+      <button class="bantou-btn" onclick="previewBantouMessage()">🤖 AI番頭プレビュー</button>
       <button class="refresh-btn" onclick="loadCases()">🔄 更新</button>
     </div>
     <p style="font-size:11px;color:var(--txt3);margin:4px 0 8px;line-height:1.5;">操作ボタン: 受付=受付情報を編集 / 送信=お客様へ送付 / 進捗=進捗確認ページを開く / 写真=車両写真 / 取消=案件中止</p>
     <table>
       <thead>
         <tr>
-          <th>見積No</th><th>お客様</th><th>車両</th><th>ステータス</th><th>受付日</th><th>レンタカー</th><th>操作</th>
+          <th>見積No</th><th>お客様</th><th>車両</th><th>ステータス</th><th>タスク</th><th>受付日</th><th>レンタカー</th><th>操作</th>
         </tr>
       </thead>
       <tbody id="cases-tbody">
-        <tr><td colspan="7" style="text-align:center;color:var(--txt3);padding:24px;">読み込み中...</td></tr>
+        <tr><td colspan="8" style="text-align:center;color:var(--txt3);padding:24px;">読み込み中...</td></tr>
       </tbody>
     </table>
   </div>
@@ -881,11 +1041,11 @@ async function loadStats() {
   } catch(e) { console.error('loadStatsエラー', e); }
 }
 
-var _casesData = [], _casesRecMap = {}, _casesDcMap = {};
+var _casesData = [], _casesRecMap = {}, _casesDcMap = {}, _casesTaskMap = {};
 
 async function loadCases() {
   var tb = document.getElementById('cases-tbody');
-  tb.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--txt3);padding:20px;">読み込み中...</td></tr>';
+  tb.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--txt3);padding:20px;">読み込み中...</td></tr>';
   try {
     var url = SB_URL + '/rest/v1/estimates'
             + '?select=estimate_no,customer_name,car_name,repair_status,estimate_date,plate,reception_id,id'
@@ -923,13 +1083,35 @@ async function loadCases() {
       } catch(e) {}
       return dcMap;
     })();
-    var maps = await Promise.all([recMapPromise, dcMapPromise]);
-    var recMap = maps[0], dcMap = maps[1];
+    // ★ タスクデータ取得
+    var taskMapPromise = (async function(){
+      var taskMap = {};
+      try {
+        var nos = data.map(function(r){ return r.estimate_no; }).filter(Boolean);
+        if (nos.length) {
+          var tUrl = SB_URL + '/rest/v1/case_tasks?select=id,estimate_no,task_type,description,assignee,status,due_date,created_at,completed_at,sort_order,auto_generated'
+            + '&estimate_no=in.(' + nos.map(function(n){ return encodeURIComponent('"' + n + '"'); }).join(',') + ')'
+            + '&order=sort_order.asc,created_at.asc';
+          var tRes = await fetch(tUrl, { headers: SB_H });
+          var tData = await tRes.json();
+          if (Array.isArray(tData)) {
+            tData.forEach(function(t){
+              if (!taskMap[t.estimate_no]) taskMap[t.estimate_no] = [];
+              taskMap[t.estimate_no].push(t);
+            });
+          }
+        }
+      } catch(e) { console.error('タスク取得エラー', e); }
+      return taskMap;
+    })();
 
-    _casesData = data; _casesRecMap = recMap; _casesDcMap = dcMap;
+    var maps = await Promise.all([recMapPromise, dcMapPromise, taskMapPromise]);
+    var recMap = maps[0], dcMap = maps[1], taskMap = maps[2];
+
+    _casesData = data; _casesRecMap = recMap; _casesDcMap = dcMap; _casesTaskMap = taskMap;
     renderCasesRows();
   } catch(e) {
-    tb.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--txt3);padding:20px;">読み込みエラー</td></tr>';
+    tb.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--txt3);padding:20px;">読み込みエラー</td></tr>';
   }
 }
 
@@ -937,7 +1119,7 @@ function renderCasesRows() {
   var tb = document.getElementById('cases-tbody');
   var data = _casesData, recMap = _casesRecMap, dcMap = _casesDcMap;
   if (!Array.isArray(data) || !data.length) {
-    tb.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--txt3);padding:20px;">案件なし</td></tr>';
+    tb.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--txt3);padding:20px;">案件なし</td></tr>';
     return;
   }
   var h = '';
@@ -973,6 +1155,28 @@ function renderCasesRows() {
       } else {
         h += '<td><span class="badge ' + bc + '">' + esc(r.repair_status||'—') + '</span></td>';
       }
+      // ★ タスク列
+      var tasks = _casesTaskMap[r.estimate_no] || [];
+      var openTasks = tasks.filter(function(t){ return t.status !== '完了'; });
+      var overdueTasks = openTasks.filter(function(t){
+        if (!t.due_date) return false;
+        return new Date(t.due_date) < new Date(new Date().toISOString().slice(0,10));
+      });
+      var taskBadgeCls = 'task-badge-none';
+      var taskLabel = 'タスク無し';
+      if (tasks.length > 0) {
+        if (openTasks.length === 0) {
+          taskBadgeCls = 'task-badge-ok';
+          taskLabel = '✓ 全完了';
+        } else if (overdueTasks.length > 0) {
+          taskBadgeCls = 'task-badge-alert';
+          taskLabel = '⚠ ' + overdueTasks.length + '件期限超過';
+        } else {
+          taskBadgeCls = 'task-badge-warn';
+          taskLabel = '残' + openTasks.length + '件';
+        }
+      }
+      h += '<td><span class="task-badge ' + taskBadgeCls + '" onclick="toggleTaskPanel(\'' + no + '\')">' + taskLabel + '</span></td>';
       h += '<td>' + esc((r.estimate_date||'').slice(0,10)) + '</td>';
       h += '<td>' + rentalCell + '</td>';
       h += '<td style="white-space:nowrap;">';
@@ -1011,6 +1215,13 @@ function renderCasesRows() {
         }
       }
     h += '</td></tr>';
+    // ★ タスクパネル行（非表示）
+    h += '<tr id="task-panel-row-' + no + '" style="display:none;">';
+    h += '<td colspan="8" class="task-panel">';
+    h += '<div id="task-panel-' + no + '">';
+    h += renderTaskPanel(no, tasks);
+    h += '</div>';
+    h += '</td></tr>';
   });
   tb.innerHTML = h;
   document.getElementById('last-update').textContent = new Date().toLocaleTimeString('ja-JP');
@@ -1043,6 +1254,311 @@ function getBadgeClass(s) {
   if (s==='完成')      return 'b-green';
   if (s==='キャンセル') return 'b-gray';
   return 'b-gray';
+}
+
+// ★★★ タスクボード機能 ★★★
+function getAssigneeClass(name) {
+  if (name === '伸一') return 'ta-shinichi';
+  if (name === '仁志') return 'ta-hitoshi';
+  if (name === '奥様') return 'ta-okusama';
+  if (name === '美和') return 'ta-miwa';
+  return '';
+}
+
+function renderTaskPanel(estNo, tasks) {
+  var h = '';
+  if (!tasks || !tasks.length) {
+    h += '<div style="font-size:13px;color:var(--txt3);padding:8px 0;">タスクがありません</div>';
+  } else {
+    tasks.forEach(function(t) {
+      var isDone = (t.status === '完了');
+      var isOverdue = false;
+      var dueStr = '';
+      if (t.due_date) {
+        var today = new Date().toISOString().slice(0,10);
+        isOverdue = !isDone && (t.due_date < today);
+        dueStr = t.due_date.slice(5).replace('-', '/');
+      }
+      h += '<div class="task-panel-row">';
+      h += '<div class="task-chk' + (isDone ? ' done' : '') + '" onclick="toggleTask(\'' + t.id + '\',\'' + esc(estNo) + '\',' + (isDone ? 'true' : 'false') + ')"></div>';
+      h += '<span class="task-desc' + (isDone ? ' done' : '') + '">' + esc(t.description) + '</span>';
+      if (t.assignee) {
+        h += '<span class="task-assignee ' + getAssigneeClass(t.assignee) + '">' + esc(t.assignee) + '</span>';
+      }
+      if (dueStr) {
+        if (isOverdue) {
+          h += '<span class="task-due-over">⚠ ' + dueStr + ' 超過</span>';
+        } else if (isDone) {
+          h += '<span class="task-due">✓ ' + (t.completed_at ? t.completed_at.slice(0,10).slice(5).replace('-','/') : '') + '</span>';
+        } else {
+          h += '<span class="task-due">〆 ' + dueStr + '</span>';
+        }
+      } else if (isDone && t.completed_at) {
+        h += '<span class="task-due">✓ ' + t.completed_at.slice(0,10).slice(5).replace('-','/') + '</span>';
+      }
+      h += '</div>';
+    });
+    // 警告メッセージ
+    var overdueTasks = tasks.filter(function(t){ return t.status !== '完了' && t.due_date && t.due_date < new Date().toISOString().slice(0,10); });
+    if (overdueTasks.length > 0) {
+      h += '<div class="task-warn-box">⚠ ' + overdueTasks.length + '件のタスクが期限を超過しています</div>';
+    }
+  }
+  h += '<button class="task-add-btn" onclick="openTaskAddModal(\'' + esc(estNo) + '\')">＋ タスク追加</button>';
+  h += ' <button class="task-add-btn" onclick="autoGenerateTasks(\'' + esc(estNo) + '\')" style="background:var(--green2);color:var(--green);border-color:rgba(21,122,71,0.2);">🔄 テンプレ生成</button>';
+  return h;
+}
+
+function toggleTaskPanel(estNo) {
+  var row = document.getElementById('task-panel-row-' + estNo);
+  if (!row) return;
+  if (row.style.display === 'none') {
+    row.style.display = 'table-row';
+  } else {
+    row.style.display = 'none';
+  }
+}
+
+async function toggleTask(taskId, estNo, currentlyDone) {
+  var newStatus = currentlyDone ? '未着手' : '完了';
+  var body = { status: newStatus };
+  if (!currentlyDone) {
+    body.completed_at = new Date().toISOString();
+  } else {
+    body.completed_at = null;
+  }
+  try {
+    var res = await fetch(SB_URL + '/rest/v1/case_tasks?id=eq.' + taskId, {
+      method: 'PATCH',
+      headers: Object.assign({}, SB_H, {'Content-Type':'application/json', 'Prefer':'return=minimal'}),
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error('update failed');
+    await loadCases();
+    // パネルを再表示
+    var row = document.getElementById('task-panel-row-' + estNo);
+    if (row) row.style.display = 'table-row';
+  } catch(e) {
+    alert('タスク更新エラー: ' + e.message);
+  }
+}
+
+var _taskAddEstNo = '';
+function openTaskAddModal(estNo) {
+  _taskAddEstNo = estNo;
+  document.getElementById('taskAddEstNo').textContent = estNo;
+  document.getElementById('taskAddDesc').value = '';
+  document.getElementById('taskAddAssignee').value = '伸一';
+  document.getElementById('taskAddDue').value = '';
+  document.getElementById('taskAddModal').classList.add('open');
+}
+
+function closeTaskAddModal() {
+  document.getElementById('taskAddModal').classList.remove('open');
+}
+
+async function saveNewTask() {
+  var desc = document.getElementById('taskAddDesc').value.trim();
+  if (!desc) { alert('タスク内容を入力してください'); return; }
+  var assignee = document.getElementById('taskAddAssignee').value;
+  var due = document.getElementById('taskAddDue').value || null;
+  var body = {
+    estimate_no: _taskAddEstNo,
+    task_type: 'manual',
+    description: desc,
+    assignee: assignee,
+    status: '未着手',
+    due_date: due,
+    auto_generated: false
+  };
+  try {
+    var res = await fetch(SB_URL + '/rest/v1/case_tasks', {
+      method: 'POST',
+      headers: Object.assign({}, SB_H, {'Content-Type':'application/json', 'Prefer':'return=minimal'}),
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error('insert failed');
+    closeTaskAddModal();
+    await loadCases();
+    var row = document.getElementById('task-panel-row-' + _taskAddEstNo);
+    if (row) row.style.display = 'table-row';
+  } catch(e) {
+    alert('タスク追加エラー: ' + e.message);
+  }
+}
+
+// ★ テンプレートからタスク自動生成
+var TASK_TEMPLATES = [
+  { type:'customer_contact', desc:'お客様に入庫日連絡', assignee:'伸一', days:2, sort:1 },
+  { type:'insurance_submit', desc:'保険会社に事前見積提出', assignee:'伸一', days:3, sort:2 },
+  { type:'insurance_reply',  desc:'保険会社の回答確認', assignee:'伸一', days:8, sort:3 },
+  { type:'parts_order',      desc:'部品注文', assignee:'伸一', days:4, sort:4 },
+  { type:'rental_check',     desc:'代車手配確認', assignee:'伸一', days:2, sort:5 },
+  { type:'bodywork',         desc:'鈑金作業', assignee:'仁志', days:null, sort:6 },
+  { type:'paint',            desc:'塗装作業', assignee:'仁志', days:null, sort:7 },
+  { type:'quality_check',    desc:'完成品質チェック', assignee:'仁志', days:null, sort:8 },
+  { type:'completion_call',  desc:'お客様に完成連絡', assignee:'伸一', days:null, sort:9 },
+  { type:'billing',          desc:'請求・入金確認', assignee:'奥様', days:null, sort:10 }
+];
+
+async function autoGenerateTasks(estNo) {
+  // 既存タスクと重複しないようチェック
+  var existing = _casesTaskMap[estNo] || [];
+  var existingTypes = existing.map(function(t){ return t.task_type; });
+  var newTasks = TASK_TEMPLATES.filter(function(tpl) {
+    return existingTypes.indexOf(tpl.type) === -1;
+  });
+  if (newTasks.length === 0) {
+    alert('すべてのテンプレートタスクが既に存在します');
+    return;
+  }
+  var today = new Date();
+  var bodies = newTasks.map(function(tpl) {
+    var dueDate = null;
+    if (tpl.days) {
+      var d = new Date(today);
+      d.setDate(d.getDate() + tpl.days);
+      dueDate = d.toISOString().slice(0,10);
+    }
+    return {
+      estimate_no: estNo,
+      task_type: tpl.type,
+      description: tpl.desc,
+      assignee: tpl.assignee,
+      status: '未着手',
+      due_date: dueDate,
+      sort_order: tpl.sort,
+      auto_generated: true
+    };
+  });
+  try {
+    var res = await fetch(SB_URL + '/rest/v1/case_tasks', {
+      method: 'POST',
+      headers: Object.assign({}, SB_H, {'Content-Type':'application/json', 'Prefer':'return=minimal'}),
+      body: JSON.stringify(bodies)
+    });
+    if (!res.ok) throw new Error('batch insert failed');
+    await loadCases();
+    var row = document.getElementById('task-panel-row-' + estNo);
+    if (row) row.style.display = 'table-row';
+  } catch(e) {
+    alert('テンプレート生成エラー: ' + e.message);
+  }
+}
+
+// ★ AI番頭プレビュー
+function previewBantouMessage() {
+  document.getElementById('bantouPreview').classList.add('open');
+  var body = document.getElementById('bantouPreviewBody');
+  body.textContent = '読み込み中...';
+  // タスクデータからメッセージを生成
+  try {
+    var now = new Date();
+    var jstOffset = 9 * 60 * 60 * 1000;
+    var jstNow = new Date(now.getTime() + jstOffset);
+    var todayStr = jstNow.toISOString().slice(0, 10);
+    var weekdays = ['日','月','火','水','木','金','土'];
+    var dateLabel = jstNow.getFullYear() + '年' + (jstNow.getMonth()+1) + '月' + jstNow.getDate() + '日（' + weekdays[jstNow.getDay()] + '）';
+
+    // _casesTaskMapから全タスクを収集
+    var allOpen = [];
+    var allKeys = Object.keys(_casesTaskMap);
+    for (var i = 0; i < allKeys.length; i++) {
+      var tasks = _casesTaskMap[allKeys[i]];
+      for (var j = 0; j < tasks.length; j++) {
+        if (tasks[j].status !== '完了') {
+          allOpen.push(tasks[j]);
+        }
+      }
+    }
+
+    // 分類
+    var overdue = [];
+    var todayDue = [];
+    var stale = [];
+    for (var i = 0; i < allOpen.length; i++) {
+      var t = allOpen[i];
+      if (t.due_date && t.due_date < todayStr) {
+        overdue.push(t);
+      } else if (t.due_date && t.due_date === todayStr) {
+        todayDue.push(t);
+      } else if (!t.due_date && t.status === '未着手') {
+        var created = new Date(t.created_at);
+        var daysSince = Math.floor((now.getTime() - created.getTime()) / (1000 * 60 * 60 * 24));
+        if (daysSince >= 3) stale.push(t);
+      }
+    }
+
+    // 担当者別
+    var assigneeSummary = {};
+    for (var i = 0; i < allOpen.length; i++) {
+      var name = allOpen[i].assignee || '未割当';
+      if (!assigneeSummary[name]) assigneeSummary[name] = { total:0, overdue:0 };
+      assigneeSummary[name].total++;
+      if (allOpen[i].due_date && allOpen[i].due_date < todayStr) {
+        assigneeSummary[name].overdue++;
+      }
+    }
+
+    // メッセージ組み立て
+    var msg = '📋 おはようございます！本日のタスク状況です\n' + dateLabel + '\n';
+    msg += '━━━━━━━━━━━━━━━\n';
+
+    if (overdue.length > 0) {
+      msg += '\n⚠ 期限超過 (' + overdue.length + '件)\n';
+      for (var i = 0; i < overdue.length; i++) {
+        var t = overdue[i];
+        var daysOver = Math.floor((new Date(todayStr).getTime() - new Date(t.due_date).getTime()) / (1000*60*60*24));
+        msg += '・' + t.estimate_no + '：' + t.description + '\n';
+        msg += '　→ ' + daysOver + '日超過（' + (t.assignee||'未割当') + '）\n';
+      }
+    }
+
+    if (todayDue.length > 0) {
+      msg += '\n📌 本日期限 (' + todayDue.length + '件)\n';
+      for (var i = 0; i < todayDue.length; i++) {
+        var t = todayDue[i];
+        msg += '・' + t.estimate_no + '：' + t.description + '（' + (t.assignee||'未割当') + '）\n';
+      }
+    }
+
+    if (stale.length > 0) {
+      msg += '\n🔸 3日以上未着手 (' + stale.length + '件)\n';
+      var showCount = Math.min(stale.length, 5);
+      for (var i = 0; i < showCount; i++) {
+        var t = stale[i];
+        msg += '・' + t.estimate_no + '：' + t.description + '（' + (t.assignee||'未割当') + '）\n';
+      }
+      if (stale.length > 5) msg += '　…他' + (stale.length - 5) + '件\n';
+    }
+
+    if (overdue.length === 0 && todayDue.length === 0 && stale.length === 0) {
+      msg += '\n✨ 緊急のタスクはありません！\n';
+    }
+
+    msg += '\n━━━━━━━━━━━━━━━\n';
+    msg += '👤 担当者別サマリー\n';
+    var names = Object.keys(assigneeSummary);
+    for (var i = 0; i < names.length; i++) {
+      var s = assigneeSummary[names[i]];
+      msg += '・' + names[i] + '：残タスク ' + s.total + '件';
+      if (s.overdue > 0) msg += '（うち超過' + s.overdue + '件）';
+      msg += '\n';
+    }
+
+    if (allOpen.length === 0 && names.length === 0) {
+      msg += '・タスクデータなし\n';
+    }
+
+    msg += '\n詳細はダッシュボードで確認 →\nhttps://forumauto-rgb.github.io/forumauto-estimate/ダッシュボード.html';
+
+    body.textContent = msg;
+  } catch(e) {
+    body.textContent = 'エラー: ' + e.message;
+  }
+}
+function closeBantouPreview() {
+  document.getElementById('bantouPreview').classList.remove('open');
 }
 
 function toggleSendPanel() {
@@ -2725,6 +3241,43 @@ async function sendManual(){
   }
 }
 </script>
+
+<!-- ★ AI番頭プレビューモーダル -->
+<div class="bantou-preview-overlay" id="bantouPreview" onclick="if(event.target===this)closeBantouPreview()">
+  <div class="bantou-preview-box">
+    <div class="bantou-preview-header">
+      <h3>🤖 AI番頭 — LINE通知プレビュー</h3>
+      <button onclick="closeBantouPreview()" style="border:none;background:rgba(255,255,255,0.2);color:#fff;border-radius:8px;padding:5px 10px;font-size:16px;cursor:pointer;">✕</button>
+    </div>
+    <div class="bantou-preview-body" id="bantouPreviewBody">読み込み中...</div>
+    <div class="bantou-preview-footer">
+      <div style="font-size:11px;color:var(--txt3);flex:1;line-height:1.5;">※ LINE未設定時はプレビューのみ表示されます。<br>設定完了後、実際のLINEグループに送信できます。</div>
+      <button onclick="closeBantouPreview()" style="background:var(--bg2);color:var(--txt3);">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- ★ タスク追加モーダル -->
+<div class="task-modal-overlay" id="taskAddModal">
+  <div class="task-modal">
+    <h3>📋 タスク追加 <span style="font-size:13px;font-weight:600;color:var(--txt3);" id="taskAddEstNo"></span></h3>
+    <label>タスク内容</label>
+    <input type="text" id="taskAddDesc" placeholder="例：部品到着確認">
+    <label>担当者</label>
+    <select id="taskAddAssignee">
+      <option value="伸一">伸一</option>
+      <option value="仁志">仁志</option>
+      <option value="奥様">奥様</option>
+      <option value="美和">美和</option>
+    </select>
+    <label>期限</label>
+    <input type="date" id="taskAddDue">
+    <div class="task-modal-btns">
+      <button class="task-cancel-btn" onclick="closeTaskAddModal()">キャンセル</button>
+      <button class="task-save-btn" onclick="saveNewTask()">追加</button>
+    </div>
+  </div>
+</div>
 
 <script src="manual_float_drag.js?v=1"></script>
 </body>
