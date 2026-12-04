@@ -529,6 +529,84 @@ tr:hover td { background:var(--bg3); }
   border:1.5px solid var(--border2);
   font-family:var(--font); transition:background .15s;
 }
+
+/* ★ 保険会社フォロー管理 */
+.ins-wrap {
+  background:var(--bg2); border:1.5px solid var(--border2);
+  border-radius:14px; overflow:hidden; margin-bottom:20px;
+  box-shadow:0 2px 6px rgba(0,0,0,0.07);
+}
+.ins-head {
+  padding:16px 22px; border-bottom:1.5px solid var(--border2);
+  display:flex; align-items:center; justify-content:space-between;
+  background:var(--bg3); cursor:pointer;
+}
+.ins-head-title { font-size:15px; font-weight:800; color:var(--txt); }
+.ins-head-badge {
+  display:inline-flex; align-items:center; gap:4px;
+  font-size:12px; font-weight:800; padding:3px 10px;
+  border-radius:14px; margin-left:10px;
+}
+.ins-head-badge.alert { background:var(--red2); color:var(--red); }
+.ins-head-badge.ok { background:var(--green2); color:var(--green); }
+.ins-body { display:none; }
+.ins-body.open { display:block; }
+.ins-row {
+  display:flex; align-items:center; gap:12px;
+  padding:12px 22px; border-bottom:1px solid var(--border);
+  font-size:13px; font-weight:600;
+}
+.ins-row:last-child { border-bottom:none; }
+.ins-row:hover { background:var(--bg3); }
+.ins-status {
+  display:inline-flex; align-items:center;
+  font-size:11px; font-weight:800;
+  padding:3px 10px; border-radius:14px; border:1.5px solid;
+  white-space:nowrap;
+}
+.ins-s-prep { background:var(--blue2); color:var(--blue); border-color:rgba(26,95,168,0.3); }
+.ins-s-sent { background:var(--orange2); color:var(--orange); border-color:rgba(192,92,8,0.3); }
+.ins-s-wait { background:var(--purple2); color:var(--purple); border-color:rgba(107,63,192,0.3); }
+.ins-s-agreed { background:var(--green2); color:var(--green); border-color:rgba(21,122,71,0.3); }
+.ins-s-billed { background:var(--blue2); color:var(--blue); border-color:rgba(26,95,168,0.3); }
+.ins-s-paid { background:var(--green2); color:var(--green); border-color:rgba(21,122,71,0.3); }
+.ins-overdue { color:var(--red); font-weight:800; }
+.ins-modal-overlay {
+  display:none; position:fixed; top:0; left:0; right:0; bottom:0;
+  background:rgba(0,0,0,0.5); z-index:2600;
+  align-items:center; justify-content:center; padding:12px;
+}
+.ins-modal-overlay.open { display:flex; }
+.ins-modal {
+  background:var(--bg2); border-radius:16px;
+  padding:28px; width:500px; max-width:95vw;
+  box-shadow:0 12px 40px rgba(0,0,0,0.2);
+  max-height:90vh; overflow-y:auto;
+}
+.ins-modal h3 {
+  font-size:16px; font-weight:800; margin-bottom:16px;
+  display:flex; align-items:center; gap:8px;
+}
+.ins-modal label {
+  display:block; font-size:12px; font-weight:700;
+  color:var(--txt3); margin-bottom:4px; margin-top:12px;
+}
+.ins-modal input, .ins-modal select, .ins-modal textarea {
+  width:100%; padding:10px 12px; border-radius:8px;
+  border:2px solid var(--border2); background:var(--bg3);
+  font-size:14px; font-weight:600; font-family:var(--font);
+  color:var(--txt); outline:none;
+}
+.ins-modal input:focus, .ins-modal select:focus, .ins-modal textarea:focus {
+  border-color:var(--blue);
+}
+.ins-form-row {
+  display:grid; grid-template-columns:1fr 1fr; gap:12px;
+}
+@media (max-width:600px) {
+  .ins-form-row { grid-template-columns:1fr; }
+  .ins-row { flex-wrap:wrap; gap:6px; padding:10px 14px; }
+}
 </style>
 </head>
 <body>
@@ -692,6 +770,24 @@ tr:hover td { background:var(--bg3); }
     <a href="forum_auto_agents.html" class="sub-card"><span class="sub-card-icon">🤖</span><div class="sub-card-name">AIコンシェルジュ</div><div class="sub-card-desc">麗子・愛華・真子</div></a>
     <a href="monshin_demo.html" target="_blank" class="sub-card"><span class="sub-card-icon">📋</span><div class="sub-card-name">受付問診テスト</div><div class="sub-card-desc">テスト中・iPad問診</div></a>
     <a href="javascript:void(0)" onclick="document.getElementById('manualOverlay').classList.add('open')" class="sub-card"><span class="sub-card-icon">📖</span><div class="sub-card-name">使い方ガイド</div><div class="sub-card-desc">見積システム取扱説明書</div></a>
+  </div>
+
+  <div class="sec-label">保険会社フォロー</div>
+  <div class="ins-wrap" id="insSection">
+    <div class="ins-head" onclick="toggleInsPanel()">
+      <div>
+        <span class="ins-head-title">🏢 保険案件管理</span>
+        <span class="ins-head-badge ok" id="insBadge">0件</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="refresh-btn" onclick="event.stopPropagation();loadInsurance()" style="font-size:11px;padding:4px 10px;">🔄</button>
+        <button onclick="event.stopPropagation();openInsModal()" style="padding:5px 14px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;background:var(--blue);color:#fff;border:none;font-family:var(--font);">＋ 新規登録</button>
+        <span id="insArrow" style="font-size:14px;color:var(--txt3);transition:transform .2s;">▼</span>
+      </div>
+    </div>
+    <div class="ins-body" id="insBody">
+      <div id="insRows" style="padding:0;">読み込み中...</div>
+    </div>
   </div>
 
   <div class="sec-label">進行中の案件</div>
@@ -947,6 +1043,83 @@ tr:hover td { background:var(--bg3); }
   <div style="padding:14px 20px;border-top:1px solid rgba(0,0,0,0.08);display:flex;justify-content:flex-end;gap:10px;background:#f8f9fc;border-radius:0 0 16px 16px;">
     <button onclick="closeEditModal()" style="padding:10px 20px;border:1px solid #d1d5db;border-radius:8px;background:#fff;font-size:13px;cursor:pointer;font-weight:600;">キャンセル</button>
     <button onclick="saveReceptionEdit()" style="padding:10px 24px;border:none;border-radius:8px;background:#1a5fa8;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">💾 保存する</button>
+  </div>
+</div>
+</div>
+
+<!-- ★ 保険案件モーダル -->
+<div class="ins-modal-overlay" id="insOverlay" onclick="if(event.target===this)closeInsModal()">
+<div class="ins-modal">
+  <h3>🏢 <span id="insModalTitle">保険案件を登録</span></h3>
+  <input type="hidden" id="ins_id" value="">
+  <label>見積番号 *</label>
+  <input type="text" id="ins_estimate_no" placeholder="例: M-2024-001">
+  <label>受付ID</label>
+  <input type="number" id="ins_reception_id" placeholder="受付ID（任意）">
+  <div class="ins-form-row">
+    <div>
+      <label>保険会社</label>
+      <input type="text" id="ins_company" placeholder="例: 東京海上日動">
+    </div>
+    <div>
+      <label>アジャスター名</label>
+      <input type="text" id="ins_adjuster" placeholder="例: 田中太郎">
+    </div>
+  </div>
+  <div class="ins-form-row">
+    <div>
+      <label>アジャスター連絡先</label>
+      <input type="text" id="ins_adjuster_contact" placeholder="例: 090-xxxx-xxxx">
+    </div>
+    <div>
+      <label>過失割合</label>
+      <input type="text" id="ins_fault" placeholder="例: 0:100, 20:80">
+    </div>
+  </div>
+  <label>ステータス</label>
+  <select id="ins_status">
+    <option value="見積準備中">見積準備中</option>
+    <option value="見積提出済">見積提出済</option>
+    <option value="回答待ち">回答待ち</option>
+    <option value="協定済">協定済</option>
+    <option value="請求済">請求済</option>
+    <option value="入金確認済">入金確認済</option>
+  </select>
+  <div class="ins-form-row">
+    <div>
+      <label>見積提出日</label>
+      <input type="date" id="ins_sent_date">
+    </div>
+    <div>
+      <label>回答期限</label>
+      <input type="date" id="ins_response_due">
+    </div>
+  </div>
+  <div class="ins-form-row">
+    <div>
+      <label>協定日</label>
+      <input type="date" id="ins_agreement_date">
+    </div>
+    <div>
+      <label>協定金額</label>
+      <input type="number" id="ins_agreed_amount" placeholder="円">
+    </div>
+  </div>
+  <div class="ins-form-row">
+    <div>
+      <label>請求日</label>
+      <input type="date" id="ins_invoice_date">
+    </div>
+    <div>
+      <label>入金期限</label>
+      <input type="date" id="ins_payment_due">
+    </div>
+  </div>
+  <label>備考</label>
+  <textarea id="ins_notes" rows="2" placeholder="メモ・連絡事項" style="resize:vertical;"></textarea>
+  <div class="task-modal-btns">
+    <button class="task-cancel-btn" onclick="closeInsModal()">キャンセル</button>
+    <button class="task-save-btn" onclick="saveInsurance()">💾 保存</button>
   </div>
 </div>
 </div>
@@ -2388,7 +2561,187 @@ function pkParsePhotoCheck(memo) {
   try { return JSON.parse(map['photo_check']); } catch(e) { return null; }
 }
 
-function loadAll() { loadStats(); loadCases(); }
+// ★ 保険会社フォロー管理
+var _insData = [];
+var _insPanelOpen = false;
+
+function toggleInsPanel() {
+  _insPanelOpen = !_insPanelOpen;
+  var body = document.getElementById('insBody');
+  var arrow = document.getElementById('insArrow');
+  if (_insPanelOpen) {
+    body.classList.add('open');
+    arrow.style.transform = 'rotate(180deg)';
+  } else {
+    body.classList.remove('open');
+    arrow.style.transform = '';
+  }
+}
+
+async function loadInsurance() {
+  try {
+    var url = SB_URL + '/rest/v1/insurance_tracking?select=*&order=created_at.desc&limit=100';
+    var res = await fetch(url, { headers: SB_H });
+    var data = await res.json();
+    _insData = Array.isArray(data) ? data : [];
+    renderInsRows();
+  } catch(e) {
+    document.getElementById('insRows').innerHTML = '<div style="padding:20px;text-align:center;color:var(--txt3);">読み込みエラー</div>';
+  }
+}
+
+function renderInsRows() {
+  var el = document.getElementById('insRows');
+  var badge = document.getElementById('insBadge');
+  var active = _insData.filter(function(d) { return d.status !== '入金確認済'; });
+  var today = new Date().toISOString().slice(0, 10);
+  var alertCount = 0;
+
+  active.forEach(function(d) {
+    if (d.response_due_date && d.response_due_date < today && (d.status === '見積提出済' || d.status === '回答待ち')) alertCount++;
+    if (d.payment_due_date && d.payment_due_date < today && d.status === '請求済') alertCount++;
+  });
+
+  badge.textContent = active.length + '件';
+  if (alertCount > 0) {
+    badge.className = 'ins-head-badge alert';
+    badge.textContent = active.length + '件（⚠' + alertCount + '件超過）';
+  } else {
+    badge.className = 'ins-head-badge ok';
+  }
+
+  if (!_insData.length) {
+    el.innerHTML = '<div style="padding:20px;text-align:center;color:var(--txt3);font-size:13px;">保険案件なし — 「＋ 新規登録」で追加</div>';
+    return;
+  }
+
+  var h = '';
+  _insData.forEach(function(d) {
+    var sc = getInsStatusClass(d.status);
+    var overdue = '';
+    if (d.response_due_date && d.response_due_date < today && (d.status === '見積提出済' || d.status === '回答待ち')) {
+      var days = Math.floor((new Date(today) - new Date(d.response_due_date)) / 86400000);
+      overdue = '<span class="ins-overdue">⚠ 回答' + days + '日超過</span>';
+    }
+    if (d.payment_due_date && d.payment_due_date < today && d.status === '請求済') {
+      var days2 = Math.floor((new Date(today) - new Date(d.payment_due_date)) / 86400000);
+      overdue = '<span class="ins-overdue">⚠ 入金' + days2 + '日超過</span>';
+    }
+    h += '<div class="ins-row" onclick="openInsModal(\'' + d.id + '\')" style="cursor:pointer;">';
+    h += '<span class="ins-status ' + sc + '">' + esc(d.status) + '</span>';
+    h += '<span style="font-weight:800;min-width:100px;">' + esc(d.estimate_no) + '</span>';
+    h += '<span style="flex:1;">' + esc(d.insurance_company || '—') + '</span>';
+    if (d.adjuster_name) h += '<span style="color:var(--txt3);font-size:12px;">担当: ' + esc(d.adjuster_name) + '</span>';
+    if (overdue) h += overdue;
+    if (d.agreed_amount) h += '<span style="font-weight:800;color:var(--green);">¥' + Number(d.agreed_amount).toLocaleString() + '</span>';
+    h += '</div>';
+  });
+  el.innerHTML = h;
+}
+
+function getInsStatusClass(s) {
+  if (s === '見積準備中') return 'ins-s-prep';
+  if (s === '見積提出済') return 'ins-s-sent';
+  if (s === '回答待ち') return 'ins-s-wait';
+  if (s === '協定済') return 'ins-s-agreed';
+  if (s === '請求済') return 'ins-s-billed';
+  if (s === '入金確認済') return 'ins-s-paid';
+  return '';
+}
+
+function openInsModal(editId) {
+  if (typeof editId === 'object') editId = undefined; // event object guard
+  var overlay = document.getElementById('insOverlay');
+  document.getElementById('insModalTitle').textContent = editId ? '保険案件を編集' : '保険案件を登録';
+  // クリア
+  document.getElementById('ins_id').value = '';
+  document.getElementById('ins_estimate_no').value = '';
+  document.getElementById('ins_reception_id').value = '';
+  document.getElementById('ins_company').value = '';
+  document.getElementById('ins_adjuster').value = '';
+  document.getElementById('ins_adjuster_contact').value = '';
+  document.getElementById('ins_fault').value = '';
+  document.getElementById('ins_status').value = '見積準備中';
+  document.getElementById('ins_sent_date').value = '';
+  document.getElementById('ins_response_due').value = '';
+  document.getElementById('ins_agreement_date').value = '';
+  document.getElementById('ins_agreed_amount').value = '';
+  document.getElementById('ins_invoice_date').value = '';
+  document.getElementById('ins_payment_due').value = '';
+  document.getElementById('ins_notes').value = '';
+
+  if (editId) {
+    var d = _insData.find(function(x) { return x.id === editId; });
+    if (d) {
+      document.getElementById('ins_id').value = d.id;
+      document.getElementById('ins_estimate_no').value = d.estimate_no || '';
+      document.getElementById('ins_reception_id').value = d.reception_id || '';
+      document.getElementById('ins_company').value = d.insurance_company || '';
+      document.getElementById('ins_adjuster').value = d.adjuster_name || '';
+      document.getElementById('ins_adjuster_contact').value = d.adjuster_contact || '';
+      document.getElementById('ins_fault').value = d.fault_ratio || '';
+      document.getElementById('ins_status').value = d.status || '見積準備中';
+      document.getElementById('ins_sent_date').value = (d.estimate_sent_date || '').slice(0, 10);
+      document.getElementById('ins_response_due').value = (d.response_due_date || '').slice(0, 10);
+      document.getElementById('ins_agreement_date').value = (d.agreement_date || '').slice(0, 10);
+      document.getElementById('ins_agreed_amount').value = d.agreed_amount || '';
+      document.getElementById('ins_invoice_date').value = (d.invoice_sent_date || '').slice(0, 10);
+      document.getElementById('ins_payment_due').value = (d.payment_due_date || '').slice(0, 10);
+      document.getElementById('ins_notes').value = d.notes || '';
+    }
+  }
+  overlay.style.display = 'flex';
+}
+
+function closeInsModal() {
+  document.getElementById('insOverlay').style.display = 'none';
+}
+
+async function saveInsurance() {
+  var estNo = document.getElementById('ins_estimate_no').value.trim();
+  if (!estNo) { alert('見積番号を入力してください'); return; }
+  var id = document.getElementById('ins_id').value;
+  var body = {
+    estimate_no: estNo,
+    reception_id: document.getElementById('ins_reception_id').value ? parseInt(document.getElementById('ins_reception_id').value) : null,
+    insurance_company: document.getElementById('ins_company').value.trim() || null,
+    adjuster_name: document.getElementById('ins_adjuster').value.trim() || null,
+    adjuster_contact: document.getElementById('ins_adjuster_contact').value.trim() || null,
+    fault_ratio: document.getElementById('ins_fault').value.trim() || null,
+    status: document.getElementById('ins_status').value,
+    estimate_sent_date: document.getElementById('ins_sent_date').value || null,
+    response_due_date: document.getElementById('ins_response_due').value || null,
+    agreement_date: document.getElementById('ins_agreement_date').value || null,
+    agreed_amount: document.getElementById('ins_agreed_amount').value ? parseFloat(document.getElementById('ins_agreed_amount').value) : null,
+    invoice_sent_date: document.getElementById('ins_invoice_date').value || null,
+    payment_due_date: document.getElementById('ins_payment_due').value || null,
+    notes: document.getElementById('ins_notes').value.trim() || null,
+    updated_at: new Date().toISOString()
+  };
+  try {
+    var url, method;
+    if (id) {
+      url = SB_URL + '/rest/v1/insurance_tracking?id=eq.' + id;
+      method = 'PATCH';
+    } else {
+      url = SB_URL + '/rest/v1/insurance_tracking';
+      method = 'POST';
+    }
+    var res = await fetch(url, {
+      method: method,
+      headers: Object.assign({}, SB_H, { 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }),
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error('save failed: ' + res.status);
+    closeInsModal();
+    await loadInsurance();
+    if (!_insPanelOpen) toggleInsPanel();
+  } catch(e) {
+    alert('保存エラー: ' + e.message);
+  }
+}
+
+function loadAll() { loadStats(); loadCases(); loadInsurance(); }
 
 // ★ 案件編集モーダル関数群
 var _editReceptionId = null;
