@@ -303,6 +303,7 @@ if(location.protocol==='file:'){
   <button id="draftSaveBtn" onclick="saveDraft()" style="margin-left:auto;background:#1565c0;color:white;border:none;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:bold;cursor:pointer;white-space:nowrap;">💾 下書き保存</button>
   <button id="draftLoadBtn" onclick="showDraftList()" style="margin-left:4px;background:#6a1b9a;color:white;border:none;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:bold;cursor:pointer;white-space:nowrap;">📂 下書き再開</button>
   <button id="exemplaryBtn" onclick="toggleExemplary()" style="margin-left:4px;background:#ff8f00;color:white;border:none;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:bold;cursor:pointer;white-space:nowrap;display:none;">⭐ お手本登録</button>
+  <button id="searchExemplaryBtn" onclick="searchExemplaryEstimates()" style="margin-left:4px;background:#1565c0;color:white;border:none;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:bold;cursor:pointer;white-space:nowrap;">📋 お手本検索</button>
   <button id="printBtn" onclick="doPrint()" style="display:none;margin-left:auto;background:#e65100;color:white;border:none;border-radius:8px;padding:6px 16px;font-size:13px;font-weight:bold;cursor:pointer">&#128424; 印刷 / PDF保存</button>
   <button id="sheetBtn" onclick="saveEstimateToSheet()" style="display:none;margin-left:4px;background:#2e7d32;color:white;border:none;border-radius:6px;padding:6px 14px;font-size:13px;font-weight:bold;cursor:pointer;">📊 Sheetに保存</button>
 </div>
@@ -7937,6 +7938,197 @@ async function toggleExemplary(){
     console.error('toggleExemplary error:', e);
     showNotify('❌ お手本登録に失敗: '+e.message);
   }
+}
+
+// ===== お手本見積の類似検索（AIアシスト知識基盤ステップ②） =====
+// is_exemplary=true の見積を取得し、今の見積（車名・車格・作業タグ・部位）との一致数で並べて表示する
+async function searchExemplaryEstimates(){
+  showNotify('🔍 お手本を検索中...');
+  try {
+    var res = await fetch(SUPABASE_URL+'/rest/v1/estimates?is_exemplary=eq.true&select=id,estimate_no,customer_name,car_name,grade,grand_total,exemplary_tags,estimate_date&order=estimate_date.desc',{
+      headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY}
+    });
+    if(!res.ok) throw new Error('検索失敗: '+res.status);
+    var allExemplary = await res.json();
+    if(!allExemplary.length){
+      showNotify('📋 お手本見積がまだ登録されていません');
+      return;
+    }
+    // 現在の見積からキーワードを収集
+    var keywords = [];
+    if(customer.car) keywords.push(customer.car);
+    if(customer.grade) keywords.push(customer.grade);
+    sel.forEach(function(s){
+      if(s.tag && keywords.indexOf(s.tag)===-1) keywords.push(s.tag);
+      if(s._part && keywords.indexOf(s._part)===-1) keywords.push(s._part);
+    });
+    // 各お手本のスコアを計算
+    var scored = allExemplary.map(function(ex){
+      // 空のタグ（exemplary_tags が空文字・「,,」など）は除く。空文字は indexOf で必ず一致してしまうため
+      var tags = (ex.exemplary_tags||'').split(',').map(function(t){ return t.trim(); }).filter(function(t){ return t; });
+      var score = 0;
+      var matched = [];
+      keywords.forEach(function(kw){
+        if(!kw) return;
+        for(var i=0;i<tags.length;i++){
+          if(tags[i].indexOf(kw)!==-1 || kw.indexOf(tags[i])!==-1){
+            score++;
+            if(matched.indexOf(kw)===-1) matched.push(kw);
+            break;
+          }
+        }
+      });
+      ex._score = score;
+      ex._matched = matched;
+      return ex;
+    });
+    // スコア順にソート（同点なら日付新しい順＝既にorder指定済み。Array.sort は安定ソート）
+    scored.sort(function(a,b){ return b._score - a._score; });
+    // モーダル表示
+    showExemplarySearchModal(scored, keywords);
+  } catch(e) {
+    console.error('searchExemplaryEstimates error:', e);
+    showNotify('❌ お手本検索に失敗: '+e.message);
+  }
+}
+
+function showExemplarySearchModal(results, keywords){
+  closeExemplarySearchModal();
+  var hasKeywords = keywords && keywords.length > 0;
+  var h = '';
+  h += '<div style="background:#fff;border-radius:12px;padding:20px;max-width:800px;width:100%;max-height:90vh;overflow-y:auto;box-sizing:border-box;font-size:13px;line-height:1.6;">';
+  h += '<div style="font-size:16px;font-weight:bold;color:#1a3a6b;margin-bottom:6px;">📋 お手本見積の検索結果</div>';
+  if(hasKeywords){
+    h += '<div style="background:#f5f7fb;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#555;font-size:12px;">検索キーワード：' + escHtml(keywords.join('、')) + '</div>';
+  } else {
+    h += '<div style="background:#fff3e0;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#e65100;font-size:12px;">⚠ 見積が未入力のため、お手本を全件表示しています</div>';
+  }
+  // ヒットしたもの（スコア1以上）とそれ以外を分ける
+  var hits = results.filter(function(r){ return r._score > 0; });
+  var others = results.filter(function(r){ return r._score === 0; });
+  if(hasKeywords && hits.length > 0){
+    h += '<div style="font-size:13px;font-weight:bold;color:#2e7d32;margin-bottom:6px;">🎯 類似度の高いお手本（' + hits.length + '件）</div>';
+    h += buildExemplaryTable(hits, true);
+  }
+  if(hasKeywords && hits.length === 0){
+    h += '<div style="color:#888;margin-bottom:12px;">類似するお手本が見つかりませんでした。全てのお手本を表示します。</div>';
+  }
+  if(!hasKeywords || hits.length === 0){
+    h += buildExemplaryTable(results, false);
+  } else if(others.length > 0){
+    h += '<div style="font-size:12px;color:#888;margin-top:12px;margin-bottom:4px;">その他のお手本（' + others.length + '件）</div>';
+    h += buildExemplaryTable(others, false);
+  }
+  h += '<div style="display:flex;justify-content:flex-end;margin-top:14px;">';
+  h += '<button onclick="closeExemplarySearchModal()" style="min-height:44px;padding:10px 24px;background:#e0e0e0;border:none;border-radius:6px;cursor:pointer;font-size:14px;font-weight:bold;">閉じる</button>';
+  h += '</div>';
+  h += '</div>';
+  var ov = document.createElement('div');
+  ov.id = 'exemplary-search-overlay';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
+  ov.innerHTML = h;
+  ov.addEventListener('click', function(e){ if(e.target === ov) closeExemplarySearchModal(); });
+  document.body.appendChild(ov);
+}
+
+// onclick="...('…')" の中に入れる文字列用。\ と ' をJSとしてエスケープしてから HTML エスケープする
+function escJsAttr(s){
+  return escHtml(String(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
+}
+
+function buildExemplaryTable(list, showScore){
+  var h = '';
+  h += '<table style="width:100%;border-collapse:collapse;font-size:12px;">';
+  h += '<thead><tr style="background:#1a3a6b;color:#fff;">';
+  h += '<th style="padding:6px 8px;text-align:left;">見積番号</th>';
+  h += '<th style="padding:6px 8px;text-align:left;">車名</th>';
+  h += '<th style="padding:6px 8px;text-align:left;">車格</th>';
+  h += '<th style="padding:6px 8px;text-align:right;">総額</th>';
+  h += '<th style="padding:6px 8px;text-align:left;">日付</th>';
+  if(showScore) h += '<th style="padding:6px 8px;text-align:center;">一致</th>';
+  h += '<th style="padding:6px 8px;text-align:center;">操作</th>';
+  h += '</tr></thead><tbody>';
+  list.forEach(function(ex){
+    h += '<tr style="border-bottom:1px solid #e0e0e0;">';
+    h += '<td style="padding:6px 8px;font-weight:bold;">' + escHtml(ex.estimate_no||'') + '</td>';
+    h += '<td style="padding:6px 8px;">' + escHtml(ex.car_name||'') + '</td>';
+    h += '<td style="padding:6px 8px;">' + escHtml(ex.grade||'') + '</td>';
+    h += '<td style="padding:6px 8px;text-align:right;">' + (ex.grand_total ? '¥'+Number(ex.grand_total).toLocaleString() : '-') + '</td>';
+    h += '<td style="padding:6px 8px;">' + escHtml(ex.estimate_date||'') + '</td>';
+    if(showScore){
+      h += '<td style="padding:6px 8px;text-align:center;">';
+      h += '<span style="background:#e8f5e9;color:#2e7d32;padding:2px 8px;border-radius:10px;font-weight:bold;">' + ex._score + '</span>';
+      h += '</td>';
+    }
+    h += '<td style="padding:6px 8px;text-align:center;">';
+    h += '<button onclick="showExemplaryDetail(\'' + escJsAttr(ex.id) + '\',\'' + escJsAttr(ex.estimate_no||'') + '\')" style="min-height:44px;background:#1a3a6b;color:white;border:none;border-radius:4px;padding:4px 14px;font-size:12px;cursor:pointer;font-weight:bold;">明細</button>';
+    h += '</td>';
+    h += '</tr>';
+  });
+  h += '</tbody></table>';
+  return h;
+}
+
+function closeExemplarySearchModal(){
+  var el = document.getElementById('exemplary-search-overlay');
+  if(el) el.remove();
+}
+
+// お手本見積の作業明細（estimate_items）を検索モーダルの上に重ねて表示する
+async function showExemplaryDetail(estId, estNo){
+  try {
+    closeExemplaryDetail();
+    var res = await fetch(SUPABASE_URL+'/rest/v1/estimate_items?estimate_id=eq.'+encodeURIComponent(estId)+'&select=item_name,process,tag,hours,est_hours,cost&order=sort_order.asc',{
+      headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY}
+    });
+    if(!res.ok) throw new Error('明細取得失敗');
+    var items = await res.json();
+    var h = '';
+    h += '<div style="background:#fff;border-radius:12px;padding:20px;max-width:700px;width:100%;max-height:85vh;overflow-y:auto;box-sizing:border-box;font-size:13px;line-height:1.6;">';
+    h += '<div style="font-size:16px;font-weight:bold;color:#1a3a6b;margin-bottom:10px;">📋 お手本明細：' + escHtml(estNo) + '</div>';
+    if(!items.length){
+      h += '<div style="color:#888;padding:20px;text-align:center;">明細データがありません</div>';
+    } else {
+      h += '<table style="width:100%;border-collapse:collapse;font-size:12px;">';
+      h += '<thead><tr style="background:#1a3a6b;color:#fff;">';
+      h += '<th style="padding:6px 8px;text-align:left;">作業名</th>';
+      h += '<th style="padding:6px 8px;text-align:left;">工程</th>';
+      h += '<th style="padding:6px 8px;text-align:left;">タグ</th>';
+      h += '<th style="padding:6px 8px;text-align:right;">工数</th>';
+      h += '<th style="padding:6px 8px;text-align:right;">金額</th>';
+      h += '</tr></thead><tbody>';
+      items.forEach(function(it){
+        // 工数は見積に使った値（est_hours：車格割増などを反映済み）を優先し、古い見積は hours を使う
+        var hrs = (it.est_hours != null && parseFloat(it.est_hours) > 0) ? parseFloat(it.est_hours) : (it.hours||0);
+        h += '<tr style="border-bottom:1px solid #e0e0e0;">';
+        h += '<td style="padding:6px 8px;font-weight:bold;">' + escHtml(it.item_name||'') + '</td>';
+        h += '<td style="padding:6px 8px;">' + escHtml(it.process||'') + '</td>';
+        h += '<td style="padding:6px 8px;">' + escHtml(it.tag||'') + '</td>';
+        h += '<td style="padding:6px 8px;text-align:right;">' + hrs + '</td>';
+        h += '<td style="padding:6px 8px;text-align:right;">' + (it.cost ? '¥'+Number(it.cost).toLocaleString() : '-') + '</td>';
+        h += '</tr>';
+      });
+      h += '</tbody></table>';
+    }
+    h += '<div style="display:flex;justify-content:flex-end;margin-top:14px;">';
+    h += '<button onclick="closeExemplaryDetail()" style="min-height:44px;padding:10px 24px;background:#e0e0e0;border:none;border-radius:6px;cursor:pointer;font-size:14px;font-weight:bold;">閉じる</button>';
+    h += '</div>';
+    h += '</div>';
+    var ov = document.createElement('div');
+    ov.id = 'exemplary-detail-overlay';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:10001;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
+    ov.innerHTML = h;
+    ov.addEventListener('click', function(e){ if(e.target === ov) closeExemplaryDetail(); });
+    document.body.appendChild(ov);
+  } catch(e) {
+    console.error('showExemplaryDetail error:', e);
+    showNotify('❌ 明細の取得に失敗: '+e.message);
+  }
+}
+
+function closeExemplaryDetail(){
+  var el = document.getElementById('exemplary-detail-overlay');
+  if(el) el.remove();
 }
 
 // ⭐ お手本ボタンの表示切替（保存済みの見積のときだけ表示）。render() から呼ぶ
