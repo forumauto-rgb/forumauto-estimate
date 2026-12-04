@@ -10223,6 +10223,80 @@ async function aiChatCallAPI(){
     }
   } catch(e){ /* RAG失敗時は無視して続行 */ }
 
+  // ★お手本見積検索：現在の見積に類似するお手本の明細をコンテキストとして取得
+  var exemplaryContext = '';
+  try {
+    // 現在の見積からキーワードを収集（searchExemplaryEstimates と同じロジック）
+    var exKeywords = [];
+    if(customer.car) exKeywords.push(customer.car);
+    if(customer.grade) exKeywords.push(customer.grade);
+    sel.forEach(function(s){
+      if(s.tag && exKeywords.indexOf(s.tag)===-1) exKeywords.push(s.tag);
+      if(s._part && exKeywords.indexOf(s._part)===-1) exKeywords.push(s._part);
+    });
+    if(exKeywords.length > 0){
+      var exAbort = new AbortController();
+      var exTimer = setTimeout(function(){ exAbort.abort(); }, 5000);
+      var exRes = await fetch(SUPABASE_URL+'/rest/v1/estimates?is_exemplary=eq.true&select=id,estimate_no,car_name,grade,grand_total,exemplary_tags&order=estimate_date.desc&limit=50',{
+        headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},
+        signal: exAbort.signal
+      });
+      clearTimeout(exTimer);
+      if(exRes.ok){
+        var exAll = await exRes.json();
+        // スコアリング（タグマッチ数でランキング）
+        var exScored = exAll.map(function(ex){
+          var tags = (ex.exemplary_tags||'').split(',').map(function(t){ return t.trim(); }).filter(function(t){ return t; });
+          var score = 0;
+          exKeywords.forEach(function(kw){
+            if(!kw) return;
+            for(var i=0;i<tags.length;i++){
+              if(tags[i].indexOf(kw)!==-1 || kw.indexOf(tags[i])!==-1){
+                score++;
+                break;
+              }
+            }
+          });
+          ex._score = score;
+          return ex;
+        });
+        // スコア2以上の上位3件を取得（車名＋部位が最低限一致）
+        exScored.sort(function(a,b){ return b._score - a._score; });
+        var topExemplary = exScored.filter(function(ex){ return ex._score >= 2; }).slice(0, 3);
+        if(topExemplary.length > 0){
+          // 上位お手本の明細を一括取得
+          var exIds = topExemplary.map(function(ex){ return ex.id; });
+          var exItemsAbort = new AbortController();
+          var exItemsTimer = setTimeout(function(){ exItemsAbort.abort(); }, 5000);
+          var exItemsRes = await fetch(SUPABASE_URL+'/rest/v1/estimate_items?estimate_id=in.('+exIds.join(',')+')'+'&select=estimate_id,item_name,process,tag,hours,est_hours,cost&order=sort_order.asc',{
+            headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},
+            signal: exItemsAbort.signal
+          });
+          clearTimeout(exItemsTimer);
+          if(exItemsRes.ok){
+            var exItems = await exItemsRes.json();
+            // お手本ごとに明細を整形
+            exemplaryContext = '【お手本見積（信頼性の高い参考データ — 熟練者が実際に修正・確定した過去見積）】\n';
+            exemplaryContext += '※以下のお手本は類似車種・類似損傷の実績です。工数・工程の参考にしてください。ただし車両や損傷が異なる場合は適宜調整すること。\n';
+            topExemplary.forEach(function(ex){
+              exemplaryContext += '\n■お手本 ' + (ex.estimate_no||ex.id) + '（' + (ex.car_name||'') + ' ' + (ex.grade||'') + '／合計¥' + (ex.grand_total ? Number(ex.grand_total).toLocaleString() : '不明') + '）類似度:' + ex._score + '\n';
+              var myItems = exItems.filter(function(it){ return it.estimate_id === ex.id; });
+              if(myItems.length){
+                myItems.forEach(function(it){
+                  var hrs = (it.est_hours != null && parseFloat(it.est_hours) > 0) ? parseFloat(it.est_hours) : (it.hours||0);
+                  exemplaryContext += '  ' + (it.item_name||'') + ' | ' + (it.process||'') + ' | ' + (it.tag||'') + ' | ' + hrs + 'h | ¥' + (it.cost ? Number(it.cost).toLocaleString() : '0') + '\n';
+                });
+              } else {
+                exemplaryContext += '  （明細データなし）\n';
+              }
+            });
+            exemplaryContext += '\n';
+          }
+        }
+      }
+    }
+  } catch(e){ /* お手本検索失敗時は無視して続行 */ }
+
   await refreshAiUserRulesCache();
   var rulesText = aiUserRulesCache.length > 0
     ? '【ユーザー登録ルール(必ず遵守)】\n' + aiUserRulesCache.map(function(r,i){ return (i+1)+'. '+r.rule_text; }).join('\n') + '\n'
@@ -10317,7 +10391,8 @@ async function aiChatCallAPI(){
     + '塗料：' + ((typeof pc4!=='undefined'&&pc4)?pc4.paint:'不明') + '\n'
     + 'クリヤー：' + ((typeof pc4!=='undefined'&&pc4)?pc4.clear:'不明') + '\n'
     + '実効LR：¥' + ((typeof RATE!=='undefined'&&typeof getGradeCoef==='function'&&typeof getTotalPaintCoef==='function')?Math.round(RATE*getTotalPaintCoef()).toLocaleString():'不明') + '/h'
-    + (ragContext ? '\n' + ragContext : '');
+    + (ragContext ? '\n' + ragContext : '')
+    + (exemplaryContext ? '\n' + exemplaryContext : '');
 
   // messagesを構築（写真があれば最初のuserメッセージに画像を添付）
   var chatPhotos = (customer.photoIncoming||[]).slice(0,3);
