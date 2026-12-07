@@ -601,21 +601,42 @@ function applyDraftResults() {
   } catch(e) {}
 }
 
-// --- Insert button into existing UI ---
+// --- Insert button into existing UI (with retry for dynamically created buttons) ---
 (function insertDraftButton() {
-  // Find the 損傷伝播チェック button and add our button next to it
-  var btns = document.querySelectorAll('button');
-  var dmgBtn = null;
-  btns.forEach(function(b) {
-    if (b.textContent.indexOf('損傷伝播チェック') >= 0) dmgBtn = b;
-  });
+  var attempts = 0;
+  var maxAttempts = 50; // try for up to 5 seconds
 
-  if (dmgBtn) {
-    var newBtn = document.createElement('button');
-    newBtn.className = dmgBtn.className || '';
-    newBtn.style.cssText = 'margin-top:8px;background:linear-gradient(135deg,#e53e3e,#c53030);color:#fff;border:none;padding:10px 16px;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;width:100%;';
-    newBtn.innerHTML = '🤖 AI下書き提案';
-    newBtn.onclick = showDraftProposalModal;
-    dmgBtn.parentNode.insertBefore(newBtn, dmgBtn.nextSibling);
+  function tryInsert() {
+    if (document.getElementById('aiDraftProposalBtn')) return; // already inserted
+
+    var btns = document.querySelectorAll('button');
+    var dmgBtn = null;
+    btns.forEach(function(b) {
+      if (b.textContent.indexOf('損傷伝播チェック') >= 0) dmgBtn = b;
+    });
+
+    if (dmgBtn) {
+      var newBtn = document.createElement('button');
+      newBtn.id = 'aiDraftProposalBtn';
+      newBtn.className = dmgBtn.className || '';
+      newBtn.style.cssText = 'margin-top:8px;background:linear-gradient(135deg,#e53e3e,#c53030);color:#fff;border:none;padding:10px 16px;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;width:100%;';
+      newBtn.innerHTML = '🤖 AI下書き提案';
+      newBtn.onclick = showDraftProposalModal;
+      dmgBtn.parentNode.insertBefore(newBtn, dmgBtn.nextSibling);
+      return;
+    }
+
+    attempts++;
+    if (attempts < maxAttempts) {
+      setTimeout(tryInsert, 100);
+    }
   }
+
+  // Try immediately, on DOMContentLoaded, and on load
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', tryInsert);
+  } else {
+    tryInsert();
+  }
+  window.addEventListener('load', tryInsert);
 })();
