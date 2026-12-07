@@ -6,104 +6,135 @@
 
 // --- ESTIMATE_SHEET_MASTER data ---
 var ESTIMATE_SHEET_MASTER = [
-  { id:1, name:'前部', parts:[
-    {no:1,name:'フロントパネルグループ'},{no:2,name:'ライセンスプレート'},
-    {no:3,name:'Fr/バンパー',subs:['リインホースメント']},{no:4,name:'Fr/ターニングシグナルランプ'},
-    {no:5,name:'ラジエーターグリル'},{no:6,name:'ヘッドランプ'},
-    {no:7,name:'フードパネル'},{no:8,name:'フードヒンジ'},
-    {no:9,name:'Fr/バランスパネル'},{no:10,name:'Fr/フェンダー',side:'LR'},
-    {no:11,name:'Fr/バンパー アッパーピース'}
+  {id:1, name:'前部外装', parts:[
+    {name:'フロントバンパー 本体',process:'取外し'},{name:'フロントバンパー 本体',process:'取付'},{name:'フロントバンパー 本体',process:'交換'},{name:'フロントバンパー 本体',process:'修理'},
+    {name:'フロントバンパー 一括付属品',process:'取外し'},{name:'フロントバンパー 一括付属品',process:'取付'},
+    {name:'フロントバンパー フォグランプ',process:'取外し'},{name:'フロントバンパー フォグランプ',process:'取付'},
+    {name:'フロントバンパー ソナー・センサー',process:'取外し'},{name:'フロントバンパー ソナー・センサー',process:'取付'},
+    {name:'フロントバンパー スポイラー',process:'取外し'},{name:'フロントバンパー スポイラー',process:'取付'},
+    {name:'ラジエーターグリル 本体',process:'取外し'},{name:'ラジエーターグリル 本体',process:'取付'},{name:'ラジエーターグリル 本体',process:'交換'},
+    {name:'ヘッドランプ（右） 本体',process:'取外し'},{name:'ヘッドランプ（右） 本体',process:'取付'},{name:'ヘッドランプ（右） 本体',process:'交換'},
+    {name:'ヘッドランプ（左） 本体',process:'取外し'},{name:'ヘッドランプ（左） 本体',process:'取付'},{name:'ヘッドランプ（左） 本体',process:'交換'},
+    {name:'ボンネット 本体',process:'取外し'},{name:'ボンネット 本体',process:'取付'},{name:'ボンネット 本体',process:'交換'},{name:'ボンネット 本体',process:'修理'},
+    {name:'ボンネット 一括付属品',process:'取外し'},{name:'ボンネット 一括付属品',process:'取付'},
+    {name:'ボンネット ヒンジ左右',process:'交換'},
+    {name:'フロントフェンダー（右） 本体',process:'取外し'},{name:'フロントフェンダー（右） 本体',process:'取付'},{name:'フロントフェンダー（右） 本体',process:'交換'},{name:'フロントフェンダー（右） 本体',process:'修理'},
+    {name:'フロントフェンダー（左） 本体',process:'取外し'},{name:'フロントフェンダー（左） 本体',process:'取付'},{name:'フロントフェンダー（左） 本体',process:'交換'},{name:'フロントフェンダー（左） 本体',process:'修理'},
+    {name:'ナンバープレート 本体',process:'取外し'},{name:'ナンバープレート 本体',process:'取付'},
+    {name:'エンブレム',process:'取外し'},{name:'エンブレム',process:'取付'}
   ]},
-  { id:2, name:'フロント骨格', parts:[
-    {no:1,name:'ラジエーターサポート'},{no:2,name:'Fr/クロスメンバー',subs:['エンジンアンダーカバー']},
-    {no:3,name:'Fr/フェンダーエプロン',side:'LR'},{no:4,name:'Fr/サイドメンバー',side:'LR'},
-    {no:5,name:'カウルパネル',subs:['トップサイドパネル']},{no:6,name:'ダッシュパネル',subs:['ギヤボックスサポートメンバー']},
-    {no:7,name:'カウルサイドパネル'},{no:8,name:'Fr/フロアーパン'},
-    {no:9,name:'パンフロアーサイドメンバー'},{no:10,name:'ロッカーアウターパネル'}
+  {id:2, name:'フロント骨格・メンバー', parts:[
+    {name:'コアサポート 本体',process:'取外し'},{name:'コアサポート 本体',process:'取付'},{name:'コアサポート 本体',process:'交換'},{name:'コアサポート 本体',process:'修理'},
+    {name:'Fサイドメンバー 交換（右）',process:'交換'},{name:'Fサイドメンバー 交換（左）',process:'交換'},
+    {name:'Fサイドメンバー 修正（右）',process:'修正'},{name:'Fサイドメンバー 修正（左）',process:'修正'},
+    {name:'Fフェンダーエプロン 交換（右）',process:'交換'},{name:'Fフェンダーエプロン 交換（左）',process:'交換'},
+    {name:'Fフェンダーエプロン 修正（右）',process:'修正'},{name:'Fフェンダーエプロン 修正（左）',process:'修正'},
+    {name:'フロントクロスメンバー 本体',process:'取外し'},{name:'フロントクロスメンバー 本体',process:'取付'},{name:'フロントクロスメンバー 本体',process:'交換'},{name:'フロントクロスメンバー 本体',process:'修理'},
+    {name:'エンジンメンバー 脱着',process:'取外し'},{name:'エンジンメンバー 取付',process:'取付'},{name:'エンジンメンバー 取替',process:'交換'},{name:'エンジンメンバー 修理・修正',process:'修理'},{name:'エンジンメンバー 確認・点検',process:'確認'}
   ]},
-  { id:3, name:'左右側面', parts:[
-    {no:1,name:'Fr/ボデーピラー',side:'LR'},{no:2,name:'Fr/ドアパネル',side:'LR',subs:['ヒンジ']},
-    {no:3,name:'センターボデーピラー',side:'LR'},{no:4,name:'ロッカーアウタパネル',side:'LR',subs:['フロアーパン']},
-    {no:5,name:'Rr/ドアパネル',side:'LR',subs:['ヒンジ']}
+  {id:3, name:'右側面外装', parts:[
+    {name:'フロントドア（右） 本体',process:'取外し'},{name:'フロントドア（右） 本体',process:'取付'},{name:'フロントドア（右） 本体',process:'交換'},{name:'フロントドア（右） 本体',process:'修理'},
+    {name:'フロントドア（右） 一括付属品',process:'取外し'},{name:'フロントドア（右） 一括付属品',process:'取付'},
+    {name:'リヤードア（右） 本体',process:'取外し'},{name:'リヤードア（右） 本体',process:'取付'},{name:'リヤードア（右） 本体',process:'交換'},{name:'リヤードア（右） 本体',process:'修理'},
+    {name:'リヤードア（右） 一括付属品',process:'取外し'},{name:'リヤードア（右） 一括付属品',process:'取付'},
+    {name:'サイドシルカバー（右） 本体',process:'取外し'},{name:'サイドシルカバー（右） 本体',process:'取付'},{name:'サイドシルカバー（右） 本体',process:'交換'},
+    {name:'ドアミラー（右） 本体',process:'取外し'},{name:'ドアミラー（右） 本体',process:'取付'},{name:'ドアミラー（右） 本体',process:'交換'},
+    {name:'クォーターパネル（右） 本体',process:'修理'},{name:'クォーターパネル（右） 本体',process:'交換'}
   ]},
-  { id:4, name:'後部', parts:[
-    {no:1,name:'Rr/バンパー',subs:['リインホースメント']},{no:2,name:'ラッゲージドアパネル（バックドア）'},
-    {no:3,name:'ボデーロワバックパネル'},{no:4,name:'Rr/バランスパネル'},
-    {no:5,name:'Rr/クォーターパネル',side:'LR'},{no:6,name:'Rr/クォーターロックピラー',side:'LR'},
-    {no:7,name:'ルーフサイドインナーパネル',side:'LR'},{no:8,name:'ホイルハウスアウターパネル',side:'LR'},
-    {no:9,name:'ホイルハウスパネル',side:'LR'},{no:10,name:'Rr/ドアパネル',side:'LR'},
-    {no:11,name:'センターボデーピラー',side:'LR',note:'後部側'},
-    {no:12,name:'ロッカーアウタパネル',side:'LR',note:'後部側'},
-    {no:13,name:'Fr/ドアパネル',side:'LR',note:'後部波及'},
-    {no:14,name:'Rr/フロアーパン'},{no:15,name:'Rr/フロアークロスメンバー'},
-    {no:16,name:'Rr/フロアーサイドパネル',side:'LR'},{no:17,name:'Rr/フロアーサイドメンバー',side:'LR'},
-    {no:18,name:'アッパーバックパネル'}
+  {id:4, name:'左側面外装', parts:[
+    {name:'フロントドア（左） 本体',process:'取外し'},{name:'フロントドア（左） 本体',process:'取付'},{name:'フロントドア（左） 本体',process:'交換'},{name:'フロントドア（左） 本体',process:'修理'},
+    {name:'フロントドア（左） 一括付属品',process:'取外し'},{name:'フロントドア（左） 一括付属品',process:'取付'},
+    {name:'リヤードア（左） 本体',process:'取外し'},{name:'リヤードア（左） 本体',process:'取付'},{name:'リヤードア（左） 本体',process:'交換'},{name:'リヤードア（左） 本体',process:'修理'},
+    {name:'リヤードア（左） 一括付属品',process:'取外し'},{name:'リヤードア（左） 一括付属品',process:'取付'},
+    {name:'サイドシルカバー（左） 本体',process:'取外し'},{name:'サイドシルカバー（左） 本体',process:'取付'},{name:'サイドシルカバー（左） 本体',process:'交換'},
+    {name:'ドアミラー（左） 本体',process:'取外し'},{name:'ドアミラー（左） 本体',process:'取付'},{name:'ドアミラー（左） 本体',process:'交換'},
+    {name:'クォーターパネル（左） 本体',process:'修理'},{name:'クォーターパネル（左） 本体',process:'交換'}
   ]},
-  { id:5, name:'ルーフパネル', parts:[
-    {no:1,name:'ルーフパネル'},{no:2,name:'ヘッダーインナーパネル'},
-    {no:3,name:'オープニングフレーム'},{no:4,name:'ルーフサイドアウターレール',side:'LR',subs:['インナー']},
-    {no:5,name:'ルーフモール'},{no:6,name:'サンルーフ'}
+  {id:5, name:'後部外装', parts:[
+    {name:'リヤーバンパー 本体',process:'取外し'},{name:'リヤーバンパー 本体',process:'取付'},{name:'リヤーバンパー 本体',process:'交換'},{name:'リヤーバンパー 本体',process:'修理'},
+    {name:'リヤーバンパー 一括付属品',process:'取外し'},{name:'リヤーバンパー 一括付属品',process:'取付'},
+    {name:'リヤーバンパー ソナー・センサー',process:'取外し'},{name:'リヤーバンパー ソナー・センサー',process:'取付'},
+    {name:'ゲート（バックドア） 本体',process:'取外し'},{name:'ゲート（バックドア） 本体',process:'取付'},{name:'ゲート（バックドア） 本体',process:'交換'},{name:'ゲート（バックドア） 本体',process:'修理'},
+    {name:'ゲート（バックドア） 一括付属品',process:'取外し'},{name:'ゲート（バックドア） 一括付属品',process:'取付'},
+    {name:'テールランプ（右） 本体',process:'取外し'},{name:'テールランプ（右） 本体',process:'取付'},{name:'テールランプ（右） 本体',process:'交換'},
+    {name:'テールランプ（左） 本体',process:'取外し'},{name:'テールランプ（左） 本体',process:'取付'},{name:'テールランプ（左） 本体',process:'交換'},
+    {name:'エンドパネル（バックパネル） 本体',process:'修理'},{name:'エンドパネル（バックパネル） 本体',process:'交換'}
   ]},
-  { id:6, name:'ガラス関係', parts:[
-    {no:1,name:'Fr/ウインドシールドガラス',subs:['材料費']},{no:2,name:'Rr/ウインドシールドガラス',subs:['材料費']},
-    {no:3,name:'クォーターウィンドガラス'},{no:4,name:'ウインドモール'}
+  {id:6, name:'上部', parts:[
+    {name:'ルーフパネル 本体',process:'修理'},{name:'ルーフパネル 本体',process:'交換'},
+    {name:'ウインドシールドガラス 本体',process:'取外し'},{name:'ウインドシールドガラス 本体',process:'取付'},{name:'ウインドシールドガラス 本体',process:'交換'},
+    {name:'リヤーガラス 本体',process:'取外し'},{name:'リヤーガラス 本体',process:'取付'},{name:'リヤーガラス 本体',process:'交換'}
   ]},
-  { id:7, name:'内装関係', parts:[
-    {no:1,name:'インスルメントパネル'},{no:2,name:'コンビネーションメーター',subs:['ラジオ、ステレオ、コンポ']},
-    {no:3,name:'コンソールボックス'},{no:4,name:'ヒーターブロアー'},
-    {no:5,name:'クーラーユニット'},{no:6,name:'Fr/シート'},
-    {no:7,name:'Rr/シート'},{no:8,name:'ヘッドライニング'},
-    {no:9,name:'フロアーカーペット'},{no:10,name:'インナートリム'}
+  {id:7, name:'下部・足回り', parts:[
+    {name:'フロアパネル 本体',process:'修理'},
+    {name:'ロアアーム（右）',process:'取外し'},{name:'ロアアーム（右）',process:'取付'},{name:'ロアアーム（右）',process:'交換'},
+    {name:'ロアアーム（左）',process:'取外し'},{name:'ロアアーム（左）',process:'取付'},{name:'ロアアーム（左）',process:'交換'},
+    {name:'マフラー 本体',process:'取外し'},{name:'マフラー 本体',process:'取付'},{name:'マフラー 本体',process:'交換'}
   ]},
-  { id:8, name:'クーラー・ラジエーター', parts:[
-    {no:1,name:'クーラーコンデンサー',subs:['リキッドタンク','コンプレッサー','アイドルプリー','ベルト','フロンガス']},
-    {no:2,name:'ラジエーター',subs:['ラジエーターホース','リザーブタンク','クーリングファン']},
-    {no:3,name:'インタークーラー',subs:['ウォーターポンプ']},{no:0,name:'LLC'}
+  {id:8, name:'クーラー・ラジエーター', parts:[
+    {name:'ラジエーター 本体',process:'取外し'},{name:'ラジエーター 本体',process:'取付'},{name:'ラジエーター 本体',process:'交換'},{name:'ラジエーター 確認・点検',process:'確認'},
+    {name:'コンデンサー 本体',process:'取外し'},{name:'コンデンサー 本体',process:'取付'},{name:'コンデンサー 本体',process:'交換'},{name:'コンデンサー 確認・点検',process:'確認'},
+    {name:'ラジエーターホース',process:'確認'},{name:'リザーバータンク',process:'確認'}
   ]},
-  { id:9, name:'パワートレーン関係', parts:[
-    {no:1,name:'エンジン＆ミッション'},{no:2,name:'E/Gマウンティングブラケット'},
-    {no:3,name:'プロペラ（ドライブ）シャフト'},{no:4,name:'マフラー'}
+  {id:9, name:'電装・灯火', parts:[
+    {name:'ホーン 脱着',process:'取外し'},{name:'ホーン 取付',process:'取付'},{name:'ホーン 取替',process:'交換'},{name:'ホーン 確認・点検',process:'確認'},
+    {name:'ウォッシャータンク 脱着',process:'取外し'},{name:'ウォッシャータンク 取付',process:'取付'},{name:'ウォッシャータンク 取替',process:'交換'},{name:'ウォッシャータンク 確認・点検',process:'確認'}
   ]},
-  { id:10, name:'配線・配管関係', parts:[
-    {no:1,name:'配線'},{no:2,name:'配管'},{no:3,name:'付属品'}
+  {id:10, name:'配線・配管', parts:[
+    {name:'フロントドア（右） 配線類',process:'取外し'},{name:'フロントドア（右） 配線類',process:'取付'},
+    {name:'フロントドア（左） 配線類',process:'取外し'},{name:'フロントドア（左） 配線類',process:'取付'},
+    {name:'リヤードア（右） 配線類',process:'取外し'},{name:'リヤードア（右） 配線類',process:'取付'},
+    {name:'リヤードア（左） 配線類',process:'取外し'},{name:'リヤードア（左） 配線類',process:'取付'}
   ]},
-  { id:11, name:'フロントサスペンション', parts:[
-    {no:1,name:'Fr/サスペンション'},{no:2,name:'ホイルアライメント'},
-    {no:3,name:'ホイルディスク'},{no:4,name:'タイヤ'}
+  {id:11, name:'ライナー・カバー', parts:[
+    {name:'Fフェンダーライナー 取外し（右）',process:'取外し'},{name:'Fフェンダーライナー 取外し取付（右）',process:'取外し取付'},
+    {name:'Fフェンダーライナー 取外し（左）',process:'取外し'},{name:'Fフェンダーライナー 取外し取付（左）',process:'取外し取付'},
+    {name:'Rフェンダーライナー 取外し（右）',process:'取外し'},{name:'Rフェンダーライナー 取外し取付（右）',process:'取外し取付'},
+    {name:'Rフェンダーライナー 取外し（左）',process:'取外し'},{name:'Rフェンダーライナー 取外し取付（左）',process:'取外し取付'}
   ]},
-  { id:12, name:'リヤサスペンション＆アクスル', parts:[
-    {no:1,name:'Rr/サスペンション'},{no:2,name:'ホイルディスク'},{no:3,name:'タイヤ'}
+  {id:12, name:'保管・処理', parts:[
+    {name:'フロントバンパー 取外し後保管処理',process:'処理'},{name:'ボンネット 取外し後保管処理',process:'処理'},
+    {name:'ゲート（バックドア） 取外し後保管処理',process:'処理'},{name:'リヤーバンパー 取外し後保管処理',process:'処理'},
+    {name:'コアサポート 取外し後保管処理',process:'処理'},{name:'エンジンメンバー 取外し後保管処理',process:'処理'}
   ]},
-  { id:13, name:'ステアリング', parts:[
-    {no:1,name:'ステアリングコラム'},{no:2,name:'ステアリングギヤ＆リンケージ'},
-    {no:3,name:'パワーステアリングポンプ'}
+  {id:13, name:'計測・診断', parts:[
+    {name:'3次元計測（ボディ）',process:'計測'},{name:'3次元計測（フレーム）',process:'計測'},
+    {name:'4輪アライメント測定',process:'測定'},{name:'カロライナーセッティング',process:'セッティング'},{name:'エーミング',process:'エーミング'}
   ]},
-  { id:14, name:'関連作業', parts:[
-    {no:1,name:'各油脂類'},{no:2,name:'防錆剤'},{no:3,name:'アンダーコート'},
-    {no:4,name:'ボデーシーラー'},{no:5,name:'ショートパーツ'},{no:6,name:'サイレンサーパット'}
+  {id:14, name:'関連作業', parts:[
+    {name:'室内清掃',process:'室内清掃'},{name:'外装洗車・仕上げ',process:'外装洗車・仕上げ'},
+    {name:'エンジンルーム清掃',process:'エンジンルーム清掃'},{name:'下回り洗浄',process:'下回り洗浄'},
+    {name:'ガラス清掃・仕上げ',process:'ガラス清掃・仕上げ'},
+    {name:'走行テスト（一般道）',process:'走行テスト（一般道）'},{name:'走行テスト（高速道路含む）',process:'走行テスト（高速道路含む）'},
+    {name:'修理後点検・確認',process:'修理後点検・確認'}
   ]},
-  { id:15, name:'塗装', parts:[
-    {no:1,name:'塗装一式'},{no:2,name:'クリヤーバンパー塗装'},
-    {no:3,name:'ストライプ'},{no:4,name:'チッピングコート'}
+  {id:15, name:'塗装', parts:[
+    {name:'調色',process:'調色'},
+    {name:'フロントバンパー 塗装',process:'バンパー塗装'},{name:'フロントバンパー 塗装',process:'下地処理（中）'},{name:'フロントバンパー 塗装',process:'磨き肌調整'},
+    {name:'リヤーバンパー 塗装',process:'バンパー塗装'},{name:'リヤーバンパー 塗装',process:'下地処理（中）'},{name:'リヤーバンパー 塗装',process:'磨き肌調整'},
+    {name:'ボンネット 塗装',process:'パネル塗装'},{name:'ボンネット 塗装',process:'下地処理（中）'},{name:'ボンネット 塗装',process:'磨き肌調整'},{name:'ボンネット 塗装',process:'裏面塗装'},
+    {name:'フロントフェンダー（右） 塗装',process:'パネル塗装'},{name:'フロントフェンダー（左） 塗装',process:'パネル塗装'},
+    {name:'フロントドア（右） 塗装',process:'パネル塗装'},{name:'フロントドア（左） 塗装',process:'パネル塗装'},
+    {name:'リヤードア（右） 塗装',process:'パネル塗装'},{name:'リヤードア（左） 塗装',process:'パネル塗装'},
+    {name:'ゲート（バックドア） 塗装',process:'パネル塗装'},{name:'ルーフパネル 塗装',process:'パネル塗装'}
   ]},
-  { id:16, name:'その他', parts:[
-    {no:1,name:'写真代'},{no:2,name:'代車代'},{no:3,name:'レッカー代'},
-    {no:4,name:'室内クリーニング'},{no:5,name:'カバー類クリーニング'},{no:6,name:'救助費用'}
+  {id:16, name:'防錆・シーリング', parts:[
+    {name:'シーリング',process:'塗布'},{name:'防錆処理',process:'処理'}
   ]}
 ];
 
 var DAMAGE_AREA_TO_SECTIONS = {
-  '前部中央': [1,2,8,9,10,14,15],
-  '前部左':   [1,2,3,6,8,10,11,14,15],
-  '前部右':   [1,2,3,6,8,10,11,14,15],
-  '左側面前': [1,3,6,7,10,14,15],
-  '左側面後': [3,4,5,6,7,10,14,15],
-  '右側面前': [1,3,6,7,10,14,15],
-  '右側面後': [3,4,5,6,7,10,14,15],
-  '後部中央': [4,6,7,9,10,12,14,15],
-  '後部左':   [4,3,5,6,7,10,12,14,15],
-  '後部右':   [4,3,5,6,7,10,12,14,15],
-  '上部':     [5,6,7,14,15]
+  "front_center":  [1,2,8,9,11,12,13,14,15,16],
+  "front_left":    [1,2,4,8,9,11,12,14,15,16],
+  "front_right":   [1,2,3,8,9,11,12,14,15,16],
+  "left_front":    [1,3,4,10,11,14,15,16],
+  "left_rear":     [4,5,10,11,14,15,16],
+  "right_front":   [1,3,4,10,11,14,15,16],
+  "right_rear":    [3,5,10,11,14,15,16],
+  "rear_center":   [5,7,12,13,14,15,16],
+  "rear_left":     [4,5,7,12,14,15,16],
+  "rear_right":    [3,5,7,12,14,15,16],
+  "roof":          [6,14,15,16]
 };
 
 // --- State ---
@@ -426,14 +457,14 @@ async function generateDraftProposal() {
   var areasText = draftProposalState.selectedAreas.join('、');
 
   var systemPrompt = '';
-  systemPrompt += 'あなたは自動車鈑金塗装の見積作成アシスタントです。\n';
+  systemPrompt += 'あなたは自動車鈑金塗装の見積作成アシスタントです。\n【重要ルール】「脱着」は使用禁止。必ず「取外し」と「取付」を別々の作業項目として提案すること。保険会社のグループ化（脱着）は工数を不当に圧縮するため、個別に作業時間を提示する。\n';
   systemPrompt += '事故車見積シートの点検チェックリストに基づいて、見積の下書き項目を提案してください。\n\n';
   systemPrompt += '【出力ルール】\n';
   systemPrompt += '- 必ず以下のJSON形式で出力してください：\n';
   systemPrompt += '```json\n{"ready":true,"tasks":[\n';
-  systemPrompt += '  {"name":"部位名","process":"工程（取替/脱着/鈑金/塗装/点検）","tag":"部位タグ","hours":0.0,"reason":"理由"}\n';
+  systemPrompt += '  {"name":"部位名","process":"工程（取外し/取付/交換/修理/塗装/点検）","tag":"部位タグ","hours":0.0,"reason":"理由"}\n';
   systemPrompt += ']}\n```\n';
-  systemPrompt += '- processは以下から選択: 取替, 脱着, 鈑金修理, 鈑金(軽), 塗装, 部分塗装, ぼかし塗装, 点検, 交換, 修理\n';
+  systemPrompt += '- processは以下から選択: 取外し, 取付, 交換, 修理, 修正, 塗装, 下地処理, 磨き肌調整, 点検, 確認, 処理, 交換, 修理\n';
   systemPrompt += '- hoursは標準的な工数（時間）を入れてください\n';
   systemPrompt += '- 損傷エリアと点検部位を考慮し、現実的に必要な作業のみ提案してください\n';
   systemPrompt += '- 不要な部位（損傷が及ばないと考えられる部位）は含めないでください\n';
