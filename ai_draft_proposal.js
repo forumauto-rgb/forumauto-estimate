@@ -326,13 +326,13 @@ function updateDraftChecklist() {
     ch += '</div>';
     ch += '<div class="dp-section-parts">';
 
-    sec.parts.forEach(function(p) {
-      var key = sec.id + '-' + p.no;
+    sec.parts.forEach(function(p, pi) {
+      var key = sec.id + '-' + pi;
       if (p.side === 'LR') {
         // Left
         ch += '<div class="dp-part-row">';
         ch += '<input type="checkbox" id="dp_' + key + '_L" data-sec="' + sec.id + '" data-part="左 ' + p.name + '" checked onchange="updateDraftGenBtn()">';
-        ch += '<label for="dp_' + key + '_L">左 ' + p.name + '</label>';
+        ch += '<label for="dp_' + key + '_L">左 ' + p.name + (p.process ? '（' + p.process + '）' : '') + '</label>';
         ch += '</div>';
         // Right
         ch += '<div class="dp-part-row">';
