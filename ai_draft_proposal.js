@@ -478,7 +478,9 @@ async function generateDraftProposal() {
 
     var data = await resp.json();
     var text = '';
-    if (data.content && data.content[0]) {
+    if (data.result) {
+      text = data.result;
+    } else if (data.content && data.content[0]) {
       text = data.content[0].text || '';
     }
 
