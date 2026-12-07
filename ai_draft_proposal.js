@@ -667,4 +667,3 @@ function applyDraftResults() {
   observer.observe(document.body, {childList: true, subtree: true});
   setTimeout(function() { observer.disconnect(); }, 60000);
 })();
-h
