@@ -606,7 +606,7 @@ function applyDraftResults() {
 // --- Insert button into existing UI (with retry for dynamically created buttons) ---
 (function insertDraftButton() {
   var attempts = 0;
-  var maxAttempts = 50; // try for up to 5 seconds
+  var maxAttempts = 300; // try for up to 5 seconds
 
   function tryInsert() {
     if (document.getElementById('aiDraftProposalBtn')) return; // already inserted
@@ -642,3 +642,29 @@ function applyDraftResults() {
   }
   window.addEventListener('load', tryInsert);
 })();
+
+// MutationObserver fallback for button insertion
+(function observeForDraftButton() {
+  if (document.getElementById("aiDraftProposalBtn")) return;
+  var observer = new MutationObserver(function(mutations) {
+    if (document.getElementById("aiDraftProposalBtn")) { observer.disconnect(); return; }
+    var btns = document.querySelectorAll("button");
+    var dmgBtn = null;
+    btns.forEach(function(b) {
+      if (b.textContent.indexOf("損傷伝播チェック") >= 0) dmgBtn = b;
+    });
+    if (dmgBtn) {
+      var newBtn = document.createElement("button");
+      newBtn.id = "aiDraftProposalBtn";
+      newBtn.className = dmgBtn.className || "";
+      newBtn.style.cssText = "margin-top:8px;background:linear-gradient(135deg,#e53e3e,#c53030);color:#fff;border:none;padding:10px 16px;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;width:100%;";
+      newBtn.innerHTML = "\ud83e\udd16 AI下書き提案";
+      newBtn.onclick = showDraftProposalModal;
+      dmgBtn.parentNode.insertBefore(newBtn, dmgBtn.nextSibling);
+      observer.disconnect();
+    }
+  });
+  observer.observe(document.body, {childList: true, subtree: true});
+  setTimeout(function() { observer.disconnect(); }, 60000);
+})();
+h
