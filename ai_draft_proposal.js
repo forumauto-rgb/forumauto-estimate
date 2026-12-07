@@ -665,5 +665,5 @@ function applyDraftResults() {
     }
   });
   observer.observe(document.body, {childList: true, subtree: true});
-  setTimeout(function() { observer.disconnect(); }, 60000);
+  var _pollId = setInterval(function() { if (document.getElementById("aiDraftProposalBtn")) { clearInterval(_pollId); return; } var _btns = document.querySelectorAll("button"); var _dmg = null; _btns.forEach(function(b) { if (b.textContent.indexOf("損傷伝播チェック") >= 0) _dmg = b; }); if (_dmg) { var _n = document.createElement("button"); _n.id = "aiDraftProposalBtn"; _n.className = _dmg.className || ""; _n.style.cssText = "margin-top:8px;background:linear-gradient(135deg,#e53e3e,#c53030);color:#fff;border:none;padding:10px 16px;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;width:100%;"; _n.innerHTML = "🤖 AI下書き提案"; _n.onclick = showDraftProposalModal; _dmg.parentNode.insertBefore(_n, _dmg.nextSibling); clearInterval(_pollId); observer.disconnect(); } }, 1000); setTimeout(function() { observer.disconnect(); clearInterval(_pollId); }, 60000);
 })();
