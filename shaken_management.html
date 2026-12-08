@@ -301,75 +301,38 @@ function handleFile(file) {
 function parseCSV(text) {
   var lines = text.split(/\r?\n/);
   parsedRows = [];
-
-  // カーライドCSVのカラムを自動検出
+  // カーライドCSV固定カラム: 0=案内済,4=顧客名,7=電話番号1,13=車種,14=運輸支局,15=分類番号,16=ひらがな,17=一連指定番号,19=車台番号,24=車検満了日
   var headerLine = -1;
-  for (var i = 0; i < Math.min(lines.length, 5); i++) {
-    if (lines[i].indexOf('顧客名') >= 0 || lines[i].indexOf('車検満了') >= 0 || lines[i].indexOf('車種') >= 0) {
-      headerLine = i;
-      break;
-    }
+  for (var i = 0; i < Math.min(lines.length, 3); i++) {
+    if (lines[i].indexOf('顧客名') >= 0 && lines[i].indexOf('車検満了日') >= 0) { headerLine = i; break; }
   }
-
-  if (headerLine < 0) {
-    // ヘッダーなし — カラム位置を推定（カーライドPDF形式：顧客名,車種,車両番号,車台番号,車検予約日,車検満了日,...）
-    // CSVの実際の形式に合わせて調整が必要
-    headerLine = 0;
-  }
-
-  var headers = lines[headerLine].split(',');
-  // カラム位置を検出
-  var colMap = { name: -1, phone: -1, model: -1, plate: -1, chassis: -1, due: -1 };
-  headers.forEach(function(h, idx) {
-    h = h.replace(/"/g, '').trim();
-    if (h.indexOf('顧客名') >= 0 || h.indexOf('氏名') >= 0 || h === '名前') colMap.name = idx;
-    if (h.indexOf('TEL') >= 0 || h.indexOf('電話') >= 0 || h.indexOf('携帯') >= 0) { if (colMap.phone < 0) colMap.phone = idx; }
-    if (h.indexOf('車種') >= 0 || h.indexOf('車名') >= 0) colMap.model = idx;
-    if (h.indexOf('車両番号') >= 0 || h.indexOf('ナンバー') >= 0 || h.indexOf('登録番号') >= 0) colMap.plate = idx;
-    if (h.indexOf('車台番号') >= 0 || h.indexOf('車台') >= 0) colMap.chassis = idx;
-    if (h.indexOf('車検満了') >= 0 || h.indexOf('満了日') >= 0 || h.indexOf('有効期限') >= 0) colMap.due = idx;
-  });
-
-  // データ行をパース
+  if (headerLine < 0) headerLine = 0;
   for (var j = headerLine + 1; j < lines.length; j++) {
     var cols = parseCSVLine(lines[j]);
-    if (cols.length < 3) continue;
-
-    var name = colMap.name >= 0 ? (cols[colMap.name] || '').trim() : '';
-    var phone = colMap.phone >= 0 ? (cols[colMap.phone] || '').trim() : '';
-    var model = colMap.model >= 0 ? (cols[colMap.model] || '').trim() : '';
-    var plate = colMap.plate >= 0 ? (cols[colMap.plate] || '').trim() : '';
-    var chassis = colMap.chassis >= 0 ? (cols[colMap.chassis] || '').trim() : '';
-    var due = colMap.due >= 0 ? (cols[colMap.due] || '').trim() : '';
-
-    // 日付フォーマット統一 (YYYY/MM/DD or YYYY-MM-DD)
+    if (cols.length < 20) continue;
+    var name = (cols[4] || '').trim();
+    var phone = (cols[7] || '').trim();
+    var model = (cols[13] || '').trim();
+    var bureau = (cols[14] || '').trim();
+    var classNo = (cols[15] || '').trim();
+    var kana = (cols[16] || '').trim();
+    var seqNo = (cols[17] || '').trim();
+    var plate = bureau + classNo + kana + seqNo;
+    var chassis = (cols[19] || '').trim();
+    var due = (cols[24] || '').trim();
     due = due.replace(/\//g, '-');
-    if (due && !due.match(/^\d{4}-\d{2}-\d{2}$/)) {
-      // 他の形式を試す
+    if (!due.match(/^\d{4}-\d{2}-\d{2}$/)) {
       var m = due.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
       if (m) due = m[1] + '-' + ('0'+m[2]).slice(-2) + '-' + ('0'+m[3]).slice(-2);
     }
-
-    if (name && due) {
-      parsedRows.push({
-        customer_name: name,
-        phone: phone.replace(/[^\d\-]/g, ''),
-        car_model: model,
-        plate_number: plate,
-        chassis_number: chassis,
-        inspection_due_date: due
-      });
+    if (name && due && due.match(/^\d{4}-/)) {
+      parsedRows.push({ customer_name: name, phone: phone.replace(/[^\d\-]/g, ''), car_model: model, plate_number: plate, chassis_number: chassis, inspection_due_date: due });
     }
   }
-
-  // プレビュー表示
   if (parsedRows.length > 0) {
     var ph = '<table><tr><th>顧客名</th><th>車種</th><th>車両番号</th><th>電話</th><th>車検満了日</th></tr>';
-    var showCount = Math.min(parsedRows.length, 5);
-    for (var k = 0; k < showCount; k++) {
-      var r = parsedRows[k];
-      ph += '<tr><td>' + r.customer_name + '</td><td>' + r.car_model + '</td><td>' + r.plate_number + '</td><td>' + r.phone + '</td><td>' + r.inspection_due_date + '</td></tr>';
-    }
+    var sc = Math.min(parsedRows.length, 5);
+    for (var k = 0; k < sc; k++) { var r = parsedRows[k]; ph += '<tr><td>' + r.customer_name + '</td><td>' + r.car_model + '</td><td>' + r.plate_number + '</td><td>' + r.phone + '</td><td>' + r.inspection_due_date + '</td></tr>'; }
     ph += '</table>';
     if (parsedRows.length > 5) ph += '<p style="color:#666;font-size:12px;">... 他 ' + (parsedRows.length - 5) + '件</p>';
     ph = '<p style="color:#38a169;font-weight:bold;">✅ ' + parsedRows.length + '件のデータを検出</p>' + ph;
@@ -377,7 +340,7 @@ function parseCSV(text) {
     document.getElementById('previewArea').style.display = 'block';
     document.getElementById('btnDoImport').disabled = false;
   } else {
-    document.getElementById('previewContent').innerHTML = '<p style="color:red;">❌ データを検出できませんでした。CSVの形式を確認してください。</p>';
+    document.getElementById('previewContent').innerHTML = '<p style="color:red;">❌ データを検出できませんでした。</p>';
     document.getElementById('previewArea').style.display = 'block';
   }
 }
