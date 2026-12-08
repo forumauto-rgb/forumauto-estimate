@@ -181,6 +181,7 @@ function loadData() {
   })
   .then(function(r) { return r.json(); })
   .then(function(data) {
+    if (!Array.isArray(data)) data = [];
     renderTable(data);
     updateStats(data);
   })
