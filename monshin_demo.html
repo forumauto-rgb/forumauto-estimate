@@ -721,6 +721,10 @@ PROMISE:{n:'お約束とサイン', p:22, html:()=>{
     修理をされない場合の損害お見積りの作成には、作成費用が発生いたします。<br>
     <b>費用はお見積り額の5%</b>を申し受けます。あらかじめご了承のうえ、サインをお願いいたします。
   </div>`:''}
+  <label style="display:flex; align-items:flex-start; gap:14px; margin-top:18px; padding:16px 18px; min-height:44px; background:#fff; border:2px solid var(--gold); border-radius:12px; cursor:pointer; font-size:18px; line-height:1.6; color:var(--ink)">
+    <input type="checkbox" ${A.photoConsent==='はい'?'checked':''} onchange="A.photoConsent=this.checked?'はい':''" style="width:28px; height:28px; flex-shrink:0; margin-top:2px; accent-color:var(--gold)">
+    <span><b>【任意】お車の写真の使用について</b><br>修理前後のお車の写真を、ナンバープレートなど個人が特定できる部分を隠したうえで、当店のホームページ・SNS等の施工事例として使用することに同意します。<br><span style="font-size:15px; color:#666">※チェックしなくても受付・修理には影響ございません。</span></span>
+  </label>
   <p class="qnote" style="margin-top:18px; font-size:20px; color:var(--ink)">ご確認いただけましたら、下の枠にサインをお願いいたします。</p>
   <canvas id="signPad"></canvas>
   <div class="signRow">
