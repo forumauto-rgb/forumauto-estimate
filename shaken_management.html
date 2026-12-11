@@ -66,6 +66,21 @@ tr:hover { background:#ebf8ff; }
 .import-result { margin-top:12px; padding:10px; border-radius:6px; font-size:14px; }
 .import-result.success { background:#c6f6d5; color:#276749; }
 .import-result.error { background:#fed7d7; color:#c53030; }
+
+/* 交信記録 */
+.btn-contact { background:#3182ce; color:#fff; border:none; border-radius:6px; font-size:12px; font-weight:bold; padding:4px 10px; margin-left:6px; cursor:pointer; }
+.btn-contact:hover { background:#2b6cb0; }
+.next-overdue { color:#e53e3e; font-weight:bold; }
+.contact-head { background:#ebf8ff; border-radius:8px; padding:10px 14px; margin-bottom:12px; font-size:14px; line-height:1.7; }
+.contact-history { max-height:220px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:14px; }
+.contact-history table { font-size:13px; }
+.contact-history td { vertical-align:top; }
+.contact-history .next { color:#2b6cb0; font-size:12px; margin-top:2px; }
+.contact-form { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.contact-form label { display:block; font-size:12px; color:#666; margin-bottom:3px; font-weight:bold; }
+.contact-form input, .contact-form select, .contact-form textarea { width:100%; padding:8px 10px; border:1px solid #cbd5e0; border-radius:6px; font-size:14px; font-family:inherit; }
+.contact-form .full { grid-column:1 / -1; }
+.contact-msg { margin-top:10px; font-size:13px; }
 </style>
 </head>
 <body>
@@ -118,11 +133,13 @@ tr:hover { background:#ebf8ff; }
           <th>車両番号</th>
           <th>電話番号</th>
           <th>予約日</th>
+          <th>最終交信</th>
+          <th>次アクション</th>
           <th>操作</th>
         </tr>
       </thead>
       <tbody id="tableBody">
-        <tr><td colspan="9" style="text-align:center;padding:40px;color:#999;">読み込み中...</td></tr>
+        <tr><td colspan="11" style="text-align:center;padding:40px;color:#999;">読み込み中...</td></tr>
       </tbody>
     </table>
   </div>
@@ -149,11 +166,71 @@ tr:hover { background:#ebf8ff; }
   </div>
 </div>
 
+<!-- 交信記録モーダル -->
+<div class="modal-overlay" id="contactModal">
+  <div class="modal">
+    <h2>📞 交信記録</h2>
+    <div class="contact-head" id="contactHead"></div>
+    <p style="font-weight:bold;margin-bottom:6px;font-size:14px;">交信履歴（新しい順）</p>
+    <div class="contact-history" id="contactHistory"></div>
+    <p style="font-weight:bold;margin-bottom:8px;font-size:14px;">新規記録</p>
+    <div class="contact-form">
+      <div><label>交信日</label><input type="date" id="cfDate"></div>
+      <div><label>種別</label>
+        <select id="cfType">
+          <option value="電話">電話</option>
+          <option value="はがき">はがき</option>
+          <option value="LINE">LINE</option>
+          <option value="来店">来店</option>
+          <option value="その他">その他</option>
+        </select>
+      </div>
+      <div class="full"><label>内容</label><textarea id="cfContent" rows="3"></textarea></div>
+      <div><label>担当者</label>
+        <select id="cfStaff">
+          <option value="">選択してください</option>
+          <option value="伸一">伸一</option>
+          <option value="奥様">奥様</option>
+          <option value="美和">美和</option>
+        </select>
+      </div>
+      <div><label>次のアクション予定日（任意）</label><input type="date" id="cfNextDate"></div>
+      <div class="full"><label>次のアクション（任意）</label><input type="text" id="cfNextAction" placeholder="例：12/20に再度電話"></div>
+    </div>
+    <div class="contact-msg" id="contactMsg"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeContactModal()">閉じる</button>
+      <button class="btn-save" id="btnContactSave" onclick="saveContact()">記録する</button>
+    </div>
+  </div>
+</div>
+
 <script>
 var SUPABASE_URL = 'https://uhppgdwbyrijnqpvusxw.supabase.co';
 var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVocHBnZHdieXJpam5xcHZ1c3h3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM1NDEyMDksImV4cCI6MjA4OTExNzIwOX0.mJ2GXQUsRZAZ-VL6XTVTz3gfG3MTNtfnWxsIPU_DK60';
 
 var parsedRows = [];
+var currentData = [];       // 一覧に表示中のデータ
+var latestLogs = {};        // inspection_id → 最新の交信記録
+var contactTargetId = null; // 交信モーダルで開いている案件ID
+var STATUS_ORDER = ['未案内','はがき済','確認済','予約済','完了'];
+
+function sbHeaders(extra) {
+  var h = { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY };
+  if (extra) { for (var k in extra) h[k] = extra[k]; }
+  return h;
+}
+function esc(v) {
+  return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function localToday() {
+  var d = new Date();
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+}
+function statusRank(s) {
+  var i = STATUS_ORDER.indexOf(s || '未案内');
+  return i < 0 ? 0 : i;
+}
 
 // ---- データ読み込み ----
 function loadData() {
@@ -182,22 +259,45 @@ function loadData() {
   .then(function(r) { return r.json(); })
   .then(function(data) {
     if (!Array.isArray(data)) data = [];
-    renderTable(data);
+    currentData = data;
     updateStats(data);
+    return loadLatestLogs(data).then(function() { renderTable(currentData); });
   })
   .catch(function(e) {
-    document.getElementById('tableBody').innerHTML = '<tr><td colspan="9" style="text-align:center;color:red;">読み込みエラー: ' + e.message + '</td></tr>';
+    document.getElementById('tableBody').innerHTML = '<tr><td colspan="11" style="text-align:center;color:red;">読み込みエラー: ' + e.message + '</td></tr>';
   });
+}
+
+// 一覧の各案件の最新交信記録をまとめて取得（REST では LATERAL が使えないため JS 側でマッピング）
+function loadLatestLogs(data) {
+  latestLogs = {};
+  if (!data.length) return Promise.resolve();
+  var ids = data.map(function(r) { return r.id; });
+  var chunks = [];
+  for (var i = 0; i < ids.length; i += 150) chunks.push(ids.slice(i, i + 150));
+  return Promise.all(chunks.map(function(chunk) {
+    var url = SUPABASE_URL + '/rest/v1/shaken_contact_logs?select=inspection_id,contact_date,next_action,next_action_date,created_at'
+      + '&inspection_id=in.(' + chunk.join(',') + ')&order=contact_date.desc,created_at.desc';
+    return fetch(url, { headers: sbHeaders() })
+      .then(function(r) { return r.json(); })
+      .then(function(logs) {
+        if (!Array.isArray(logs)) return;
+        logs.forEach(function(lg) {
+          if (!latestLogs[lg.inspection_id]) latestLogs[lg.inspection_id] = lg; // 並び順の先頭＝最新
+        });
+      });
+  })).catch(function(e) { console.warn('交信記録の取得に失敗', e); });
 }
 
 function renderTable(data) {
   var tbody = document.getElementById('tableBody');
   if (!data || data.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:40px;color:#999;">データがありません。CSVを取り込んでください。</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:40px;color:#999;">データがありません。CSVを取り込んでください。</td></tr>';
     return;
   }
   var today = new Date();
   today.setHours(0,0,0,0);
+  var todayStr = localToday();
   var h = '';
   data.forEach(function(row) {
     var due = new Date(row.inspection_due_date);
@@ -215,13 +315,22 @@ function renderTable(data) {
     h += '<td>' + (row.plate_number || '') + '</td>';
     h += '<td>' + (row.phone || '') + '</td>';
     h += '<td>' + (row.booking_date || '-') + '</td>';
-    h += '<td>';
+    var lg = latestLogs[row.id];
+    h += '<td>' + (lg ? lg.contact_date : '-') + '</td>';
+    if (lg && lg.next_action_date) {
+      var nextCls = (lg.next_action_date < todayStr && row.notice_status !== '完了') ? ' class="next-overdue"' : '';
+      h += '<td' + nextCls + ' title="' + esc(lg.next_action || '') + '">' + lg.next_action_date + '</td>';
+    } else {
+      h += '<td>-</td>';
+    }
+    h += '<td style="white-space:nowrap;">';
     h += '<select onchange="updateStatus(' + row.id + ', this.value)" style="font-size:12px;padding:2px 4px;">';
     var statuses = ['未案内','はがき済','確認済','予約済','完了'];
     statuses.forEach(function(s) {
       h += '<option value="' + s + '"' + (row.notice_status === s ? ' selected' : '') + '>' + s + '</option>';
     });
     h += '</select>';
+    h += '<button class="btn-contact" onclick="openContactModal(' + row.id + ')">交信</button>';
     h += '</td>';
     h += '</tr>';
   });
@@ -259,6 +368,180 @@ function updateStatus(id, newStatus) {
   })
   .then(function() { loadData(); })
   .catch(function(e) { alert('更新エラー: ' + e.message); });
+}
+
+// ---- 交信記録 ----
+function findRow(id) {
+  for (var i = 0; i < currentData.length; i++) { if (currentData[i].id === id) return currentData[i]; }
+  return null;
+}
+
+function openContactModal(id) {
+  var row = findRow(id);
+  if (!row) return;
+  contactTargetId = id;
+  var hd = '';
+  hd += '<b>' + esc(row.customer_name) + '</b> 様　';
+  hd += '車種：' + esc(row.car_model || '-') + '<br>';
+  hd += '車検満了日：' + esc(row.inspection_due_date || '-') + '　';
+  hd += 'ステータス：<span class="status-badge status-' + esc(row.notice_status || '未案内') + '">' + esc(row.notice_status || '未案内') + '</span>';
+  document.getElementById('contactHead').innerHTML = hd;
+  document.getElementById('cfDate').value = localToday();
+  document.getElementById('cfType').value = '電話';
+  document.getElementById('cfContent').value = '';
+  document.getElementById('cfNextAction').value = '';
+  document.getElementById('cfNextDate').value = '';
+  document.getElementById('contactMsg').innerHTML = '';
+  document.getElementById('btnContactSave').disabled = false;
+  document.getElementById('contactModal').classList.add('active');
+  loadContactHistory(id);
+}
+
+function closeContactModal() {
+  document.getElementById('contactModal').classList.remove('active');
+  contactTargetId = null;
+}
+
+function loadContactHistory(id) {
+  var box = document.getElementById('contactHistory');
+  box.innerHTML = '<p style="padding:16px;color:#999;text-align:center;">読み込み中...</p>';
+  fetch(SUPABASE_URL + '/rest/v1/shaken_contact_logs?select=*&inspection_id=eq.' + id + '&order=contact_date.desc,created_at.desc', { headers: sbHeaders() })
+  .then(function(r) { return r.json(); })
+  .then(function(logs) {
+    if (contactTargetId !== id) return;
+    if (!Array.isArray(logs) || logs.length === 0) {
+      box.innerHTML = '<p style="padding:16px;color:#999;text-align:center;">まだ交信記録はありません</p>';
+      return;
+    }
+    var h = '<table><tr><th>日付</th><th>種別</th><th>内容</th><th>担当者</th></tr>';
+    logs.forEach(function(lg) {
+      h += '<tr>';
+      h += '<td style="white-space:nowrap;">' + esc(lg.contact_date) + '</td>';
+      h += '<td style="white-space:nowrap;">' + esc(lg.contact_type) + '</td>';
+      h += '<td>' + esc(lg.content).replace(/\n/g, '<br>');
+      if (lg.next_action || lg.next_action_date) {
+        h += '<div class="next">→ 次：' + esc(lg.next_action || '') + (lg.next_action_date ? '（' + esc(lg.next_action_date) + '）' : '') + '</div>';
+      }
+      h += '</td>';
+      h += '<td style="white-space:nowrap;">' + esc(lg.staff) + '</td>';
+      h += '</tr>';
+    });
+    h += '</table>';
+    box.innerHTML = h;
+  })
+  .catch(function(e) {
+    box.innerHTML = '<p style="padding:16px;color:red;">読み込みエラー: ' + esc(e.message) + '</p>';
+  });
+}
+
+// 交信内容からステータスの自動更新内容を決める（現在より前のステータスには戻さない）
+function decideAutoStatus(row, type, content, nextAction, nextDate) {
+  var text = content + ' ' + nextAction;
+  var target = null, patch = {};
+  if (type === 'はがき') target = 'はがき済';
+  if ((text.indexOf('予約') >= 0 || text.indexOf('入庫') >= 0) && nextDate) {
+    target = '予約済';
+    patch.booking_date = nextDate;
+  }
+  // 「予約完了」は予約の意味なので、車検完了とは見なさない
+  if (content.replace(/予約完了/g, '').indexOf('完了') >= 0) {
+    target = '完了';
+    patch.completed_date = localToday();
+    delete patch.booking_date;
+  }
+  if (!target || statusRank(target) <= statusRank(row.notice_status)) return null;
+  patch.notice_status = target;
+  return patch;
+}
+
+function saveContact() {
+  var id = contactTargetId;
+  var row = findRow(id);
+  if (!row) return;
+  var date = document.getElementById('cfDate').value;
+  var type = document.getElementById('cfType').value;
+  var content = document.getElementById('cfContent').value.trim();
+  var staff = document.getElementById('cfStaff').value;
+  var nextAction = document.getElementById('cfNextAction').value.trim();
+  var nextDate = document.getElementById('cfNextDate').value;
+  var msg = document.getElementById('contactMsg');
+  if (!date) { msg.innerHTML = '<span style="color:#c53030;">交信日を入力してください</span>'; return; }
+  if (!content) { msg.innerHTML = '<span style="color:#c53030;">内容を入力してください</span>'; return; }
+  if (!staff) { msg.innerHTML = '<span style="color:#c53030;">担当者を選択してください</span>'; return; }
+
+  var btn = document.getElementById('btnContactSave');
+  btn.disabled = true;
+  msg.innerHTML = '⏳ 保存中...';
+
+  var rec = {
+    inspection_id: id,
+    contact_date: date,
+    contact_type: type,
+    content: content,
+    staff: staff,
+    next_action: nextAction || null,
+    next_action_date: nextDate || null
+  };
+  var patch = decideAutoStatus(row, type, content, nextAction, nextDate);
+
+  fetch(SUPABASE_URL + '/rest/v1/shaken_contact_logs', {
+    method: 'POST',
+    headers: sbHeaders({ 'Content-Type': 'application/json', 'Prefer': 'return=representation' }),
+    body: JSON.stringify(rec)
+  })
+  .then(function(r) {
+    if (!r.ok) return r.text().then(function(t) { throw new Error(t); });
+    return r.json();
+  })
+  .then(function(saved) {
+    var lg = Array.isArray(saved) ? saved[0] : saved;
+    var cur = latestLogs[id];
+    if (lg && (!cur || lg.contact_date >= cur.contact_date)) latestLogs[id] = lg;
+    if (!patch) return null;
+    var body = {};
+    for (var k in patch) body[k] = patch[k];
+    body.updated_at = new Date().toISOString();
+    return fetch(SUPABASE_URL + '/rest/v1/vehicle_inspections?id=eq.' + id, {
+      method: 'PATCH',
+      headers: sbHeaders({ 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }),
+      body: JSON.stringify(body)
+    }).then(function(r) {
+      if (!r.ok) return r.text().then(function(t) { throw new Error('記録は保存しましたが、ステータス更新に失敗: ' + t); });
+      for (var k2 in patch) row[k2] = patch[k2];
+      return patch;
+    });
+  })
+  .then(function(applied) {
+    var m = '<span style="color:#276749;font-weight:bold;">✅ 記録しました</span>';
+    if (applied) {
+      m += '<span style="color:#2a4365;">　ステータスを「' + esc(applied.notice_status) + '」に更新';
+      if (applied.booking_date) m += '（予約日 ' + esc(applied.booking_date) + '）';
+      m += '</span>';
+    }
+    msg.innerHTML = m;
+    document.getElementById('cfContent').value = '';
+    document.getElementById('cfNextAction').value = '';
+    document.getElementById('cfNextDate').value = '';
+    btn.disabled = false;
+    renderTable(currentData);
+    if (contactTargetId === id) {
+      openContactHeadRefresh(row);
+      loadContactHistory(id);
+    }
+  })
+  .catch(function(e) {
+    msg.innerHTML = '<span style="color:#c53030;">保存エラー: ' + esc(e.message) + '</span>';
+    btn.disabled = false;
+    renderTable(currentData);
+  });
+}
+
+function openContactHeadRefresh(row) {
+  var badge = document.querySelector('#contactHead .status-badge');
+  if (!badge) return;
+  var s = row.notice_status || '未案内';
+  badge.className = 'status-badge status-' + s;
+  badge.textContent = s;
 }
 
 // ---- CSV取込 ----
