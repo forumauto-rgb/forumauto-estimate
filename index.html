@@ -1505,6 +1505,85 @@ var DAMAGE_PROPAGATION_MAP = {
   }
 };
 
+// 損傷伝播マップの部位名 → PARTS_DATA のキー名 変換表
+var PROPAGATION_TO_PARTS_MAP = {
+  'Frバンパー': 'フロントバンパー',
+  'Rrバンパー': 'リヤーバンパー',
+  '左Frフェンダー': 'フロントフェンダー（左）',
+  '右Frフェンダー': 'フロントフェンダー（右）',
+  'フード': 'ボンネット',
+  'ラジエータコアサポート': 'ラジエターサポート',
+  'Frクロスメンバ': 'クロスメンバー',
+  '左サイドメンバ': 'Fサイドメンバー左',
+  '右サイドメンバ': 'Fサイドメンバー右',
+  '左サイドメンバ前部': 'Fサイドメンバー左',
+  '右サイドメンバ前部': 'Fサイドメンバー右',
+  '左サイドメンバ中部': 'Fサイドメンバー左',
+  '右サイドメンバ中部': 'Fサイドメンバー右',
+  'ダッシュパネル': 'ダッシュパネル',
+  'フロア': 'フロントフロア左',
+  'フロアパネル': 'フロントフロア左',
+  'フロアパネル後部': 'リヤーフロアー',
+  '左Frピラー': 'Aピラーインナー左',
+  '右Frピラー': 'Aピラーインナー右',
+  '左センターピラー': 'センターピラーインナー左',
+  '右センターピラー': 'センターピラーインナー右',
+  '左ドア': 'フロントドア（左）',
+  '右ドア': 'フロントドア（右）',
+  '左Rrドア': 'リヤードア（左）',
+  '右Rrドア': 'リヤードア（右）',
+  '左Rrフェンダー': 'リヤーフェンダー（左）',
+  '右Rrフェンダー': 'リヤーフェンダー（右）',
+  '左Rrクォーターパネル': 'リヤーフェンダー（左）',
+  '右Rrクォーターパネル': 'リヤーフェンダー（右）',
+  '左サイドシル': 'ロッカーパネル左',
+  '右サイドシル': 'ロッカーパネル右',
+  '左ロッカー': 'ロッカーパネル左',
+  '右ロッカー': 'ロッカーパネル右',
+  '左ルーフサイド': 'ルーフサイドパネル（左）',
+  '右ルーフサイド': 'ルーフサイドパネル（右）',
+  'ルーフパネル': 'ルーフパネル',
+  'Rrエンドパネル': 'エンドパネル（バックパネル）',
+  'Rrクロスメンバ': 'クロスメンバー',
+  'トランクフロア': 'リヤーフロアー',
+  'トランクフロア後部': 'リヤーフロアー',
+  'トランクリッド': 'トランクリッド',
+  'スペアタイヤハウス': 'リヤーフロアー',
+  '左Rrサイドメンバ': 'リヤーサイドメンバー（左）',
+  '右Rrサイドメンバ': 'リヤーサイドメンバー（右）',
+  '左Rrピラー': 'リヤーピラー（左）',
+  '右Rrピラー': 'リヤーピラー（右）',
+  '左Rrインナーパネル': 'リヤーピラーインナー（左）',
+  '右Rrインナーパネル': 'リヤーピラーインナー（右）'
+};
+
+// 損傷伝播の部位(p: {name, side, damage_type}) → PARTS_DATA のキー。PARTS_DATA に無ければ null
+// 「フロア」「フロアパネル」は側(side)が右なら右側のフロアにする
+function getPropagationPartKey(p){
+  var key = PROPAGATION_TO_PARTS_MAP[p.name];
+  if((p.name === 'フロア' || p.name === 'フロアパネル') && p.side === 'right') key = 'フロントフロア右';
+  if(!key || !PARTS_DATA[key]) return null;
+  return key;
+}
+
+// 損傷伝播の部位から見積に追加する作業（PARTS_DATA の1行）を選ぶ。無ければ null
+// 直接損傷・座屈・伝播：修理 → 無ければ取外し → それも無ければ修正
+// 要点検(check)：確認 があればそれ、無ければ上と同じ順
+// 同じ工程が複数ある部位は「〇〇 本体」を優先、無ければ先頭
+function pickPropagationTask(p){
+  var key = getPropagationPartKey(p);
+  if(!key) return null;
+  var pd = PARTS_DATA[key];
+  var order = p.damage_type === 'check' ? ['確認','修理','取外し','修正'] : ['修理','取外し','修正'];
+  for(var i=0;i<order.length;i++){
+    var list = pd.filter(function(t){ return t.process === order[i]; });
+    if(!list.length) continue;
+    var body = list.filter(function(t){ return / 本体$/.test(t.name); });
+    return { key: key, task: body.length ? body[0] : list[0] };
+  }
+  return null;
+}
+
 // 入力方向(direction)と損傷程度(severity: minor/medium/major)から損傷伝播データを返す。該当なしは null
 function getDamagePropagation(direction, severity){
   var dir = DAMAGE_PROPAGATION_MAP[direction];
@@ -1515,11 +1594,15 @@ function getDamagePropagation(direction, severity){
 var DAMAGE_SEVERITY_LABELS = { minor: '小破', medium: '中破', major: '大破' };
 var DAMAGE_SIDE_LABELS = { left: '左', right: '右', center: '中央' };
 
-// 損傷伝播の部位一覧をモーダルで表示する（「この部位を見積に追加」ボタンは保留中のため未実装）
+// モーダルに表示中の部位一覧（＋追加ボタン・チェックボックスは添字でここを参照する）
+var _dpModalParts = [];
+
+// 損傷伝播の部位一覧をモーダルで表示する（各行の＋追加・チェックした部位のまとめて追加つき）
 function showDamagePropagationModal(direction, severity){
   var data = getDamagePropagation(direction, severity);
   if(!data){ alert('該当する損傷パターンがありません'); return; }
   closeDamagePropagationModal();
+  _dpModalParts = data.parts;
   var dirInfo = IMPACT_DIRECTIONS[direction];
   var title = (dirInfo ? dirInfo.label : direction) + '　' + (DAMAGE_SEVERITY_LABELS[severity] || severity);
   var h = '';
@@ -1528,22 +1611,49 @@ function showDamagePropagationModal(direction, severity){
   h += '<div style="background:#f5f7fb;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#333;">' + escHtml(data.description) + '</div>';
   h += '<table style="width:100%;border-collapse:collapse;font-size:12px;">';
   h += '<thead><tr style="background:#1a3a6b;color:#fff;">';
+  h += '<th style="padding:6px 4px;text-align:center;white-space:nowrap;">選択</th>';
   h += '<th style="padding:6px 8px;text-align:left;">部位名</th>';
   h += '<th style="padding:6px 8px;text-align:left;white-space:nowrap;">損傷種類</th>';
   h += '<th style="padding:6px 8px;text-align:center;white-space:nowrap;">側</th>';
   h += '<th style="padding:6px 8px;text-align:left;">備考</th>';
+  h += '<th style="padding:6px 8px;text-align:center;white-space:nowrap;">見積</th>';
   h += '</tr></thead><tbody>';
-  data.parts.forEach(function(p){
+  data.parts.forEach(function(p, i){
     var t = DAMAGE_TYPE_LABELS[p.damage_type] || { label: p.damage_type, color: '#888', icon: '' };
-    h += '<tr style="border-bottom:1px solid #e0e0e0;">';
-    h += '<td style="padding:6px 8px;font-weight:bold;">' + escHtml(p.name) + '</td>';
+    var pick = pickPropagationTask(p);
+    var isCheck = p.damage_type === 'check';
+    h += '<tr style="border-bottom:1px solid #e0e0e0;' + (isCheck ? 'background:#fff8d6;' : '') + '">';
+    // チェックボックス：要点検は初期OFF、それ以外は初期ON。追加できない部位は選べない
+    h += '<td style="padding:4px;text-align:center;">';
+    if(pick){
+      h += '<input type="checkbox" class="dp-add-cb" data-idx="' + i + '"' + (isCheck ? '' : ' checked') + ' style="width:22px;height:22px;cursor:pointer;">';
+    } else {
+      h += '<input type="checkbox" disabled style="width:22px;height:22px;">';
+    }
+    h += '</td>';
+    h += '<td style="padding:6px 8px;"><div style="font-weight:bold;">' + escHtml(p.name) + '</div>';
+    if(pick){
+      h += '<div style="font-size:11px;color:#666;">→ ' + escHtml(pick.task.name) + '（' + escHtml(pick.task.process) + '）</div>';
+    } else {
+      h += '<div style="font-size:11px;color:#999;">→ 作業マスターに該当なし</div>';
+    }
+    h += '</td>';
     h += '<td style="padding:6px 8px;white-space:nowrap;"><span style="display:inline-block;padding:1px 8px;border-radius:10px;background:' + t.color + ';color:#fff;font-weight:bold;">' + t.icon + ' ' + escHtml(t.label) + '</span></td>';
     h += '<td style="padding:6px 8px;text-align:center;">' + escHtml(DAMAGE_SIDE_LABELS[p.side] || p.side || '') + '</td>';
     h += '<td style="padding:6px 8px;color:#555;">' + escHtml(p.note || '') + '</td>';
+    h += '<td style="padding:4px 6px;text-align:center;">';
+    if(pick){
+      h += '<button id="dp-add-btn-' + i + '" onclick="addDamagePropagationPart(' + i + ')" style="min-height:44px;min-width:64px;padding:6px 10px;background:' + (isCheck ? '#f9a825' : '#1a3a6b') + ';color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:bold;white-space:nowrap;">＋追加</button>';
+    } else {
+      h += '<button disabled style="min-height:44px;min-width:64px;padding:6px 10px;background:#ccc;color:#fff;border:none;border-radius:6px;cursor:not-allowed;font-size:13px;font-weight:bold;white-space:nowrap;">＋追加</button>';
+    }
+    h += '</td>';
     h += '</tr>';
   });
   h += '</tbody></table>';
-  h += '<div style="display:flex;justify-content:flex-end;margin-top:14px;">';
+  h += '<div style="font-size:11px;color:#666;margin-top:6px;">黄色の行は「要点検」の部位です（初期状態ではチェックOFF）。</div>';
+  h += '<div style="display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:14px;">';
+  h += '<button onclick="addCheckedDamagePropagationParts()" style="min-height:44px;padding:10px 20px;background:#2e7d32;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:14px;font-weight:bold;">✅ チェック済み部位をまとめて追加</button>';
   h += '<button onclick="closeDamagePropagationModal()" style="min-height:44px;padding:10px 24px;background:#e0e0e0;border:none;border-radius:6px;cursor:pointer;font-size:14px;font-weight:bold;">閉じる</button>';
   h += '</div>';
   h += '</div>';
@@ -1558,6 +1668,78 @@ function showDamagePropagationModal(direction, severity){
 function closeDamagePropagationModal(){
   var el = document.getElementById('damage-propagation-overlay');
   if(el) el.remove();
+  var nt = document.getElementById('notify');
+  if(nt) nt.style.zIndex = '9999';
+}
+
+// 損傷伝播の部位(添字の配列)から見積行を作って追加する。追加した件数を返す
+// 行の形は tT と同じ。取外しを追加したときは対応する取付も自動で付ける（tT と同じ連動）
+function _addDamagePropagationIdx(idxList){
+  if(!checkGate('work')){ closeDamagePropagationModal(); return -1; }
+  function makeRow(t, key, linked){
+    var h = t.hours != null ? t.hours : 0;
+    var row = Object.assign({}, t, {part:key, h:h, _part:key, _viewTab:BODY_VIEW_TAB, _dept:getDeptName(Object.assign({}, t, {_viewTab:BODY_VIEW_TAB})), id:Date.now()+Math.random()});
+    if(linked) row._autoLinked = true;
+    row.cost = Math.round(h*effectiveLR(row));
+    row.price = row.cost;
+    return row;
+  }
+  var rows = [];
+  var seen = {};
+  idxList.forEach(function(i){
+    var p = _dpModalParts[i];
+    if(!p) return;
+    var pick = pickPropagationTask(p);
+    if(!pick) return;
+    // 複数の伝播部位が同じ作業に変換される場合（例：サイドメンバ前部・中部）は1行にまとめる
+    var k = pick.task.name + '|' + pick.task.process;
+    if(seen[k]) return;
+    seen[k] = true;
+    rows.push(makeRow(pick.task, pick.key, false));
+    if(pick.task.process === '取外し'){
+      var att = PARTS_DATA[pick.key].filter(function(t){ return t.process === '取付' && t.name === pick.task.name; })[0];
+      if(att && !seen[att.name + '|取付']){
+        seen[att.name + '|取付'] = true;
+        rows.push(makeRow(att, pick.key, true));
+      }
+    }
+  });
+  if(!rows.length){ showNotify('⚠ 追加できる作業がありません'); return 0; }
+  var prevLen = sel.length;
+  addItemsWithDupCheck(rows);
+  var added = sel.length - prevLen;
+  if(added > 0){
+    render();
+    showNotify('✅ 損傷伝播から ' + added + ' 件追加しました');
+  }
+  return added;
+}
+
+// 1部位だけ見積に追加（モーダルは開いたまま、ボタンを「追加済」にする）
+function addDamagePropagationPart(i){
+  var added = _addDamagePropagationIdx([i]);
+  if(added < 0) return;
+  // 別名重複の確認ダイアログ(z-index:9999)が出る場合は、隠れないようモーダルを閉じる
+  if(_aliasConflictQueue.length > 0){ closeDamagePropagationModal(); return; }
+  // 通知(z-index:9999)がモーダルの下に隠れないよう、モーダル表示中だけ前面に出す
+  var nt = document.getElementById('notify');
+  if(nt) nt.style.zIndex = '10001';
+  var btn = document.getElementById('dp-add-btn-' + i);
+  if(btn){ btn.textContent = '✓追加済'; btn.style.background = '#888'; }
+  var cb = document.querySelector('#damage-propagation-overlay .dp-add-cb[data-idx="' + i + '"]');
+  if(cb) cb.checked = false;
+}
+
+// チェックした部位をまとめて見積に追加して、モーダルを閉じる
+function addCheckedDamagePropagationParts(){
+  var idxList = [];
+  document.querySelectorAll('#damage-propagation-overlay .dp-add-cb').forEach(function(cb){
+    if(cb.checked) idxList.push(parseInt(cb.getAttribute('data-idx'), 10));
+  });
+  if(!idxList.length){ showNotify('⚠ 追加する部位にチェックを入れてください'); return; }
+  var added = _addDamagePropagationIdx(idxList);
+  if(added < 0) return;
+  closeDamagePropagationModal();
 }
 
 // ===== 損傷伝播チェック：入力方向・損傷段階の選択ダイアログ =====
