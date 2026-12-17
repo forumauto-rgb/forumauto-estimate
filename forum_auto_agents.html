@@ -554,10 +554,20 @@ const CHARS={
 /* ③ 読み仮名辞書 */
 const DICT=YOMI_DICT.map(([f,r])=>[new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'),r]);
 
+/* 電話番号を1桁ずつ・区切りに読点で読む（0538-49-0632 → ぜろごーさんはち、よんきゅう、ぜろろくさんにー） */
+const PHONE_DIGIT={'0':'ぜろ','1':'いち','2':'にー','3':'さん','4':'よん','5':'ごー','6':'ろく','7':'なな','8':'はち','9':'きゅう'};
+function readPhone(t){
+  t=t.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+  const rd=g=>g.split('').map(c=>PHONE_DIGIT[c]).join('');
+  return t
+    .replace(/(?<!\d)0\d{1,4}[-－‐−ー]\d{1,4}[-－‐−ー]\d{3,4}(?!\d)/g,m=>m.split(/[-－‐−ー]/).map(rd).join('、'))
+    .replace(/(?<!\d)0\d{9,10}(?!\d)/g,rd);
+}
+
 /* ④ テキスト整形 */
 function processText(raw,key){
   let d=raw.replace(/\*\*(.*?)\*\*/g,'$1').replace(/`(.*?)`/g,'$1').replace(/^\s*[-・]\s*/gm,'').trim();
-  let s=d; DICT.forEach(([p,r])=>{s=s.replace(p,r);});
+  let s=readPhone(d); DICT.forEach(([p,r])=>{s=s.replace(p,r);});
   const pm={reiko:280,aika:220,mako:200};
   const segs=s.split(/(?<=[。！？])\s*/).map(t=>t.trim()).filter(t=>t.length>0)
     .map((text,i,a)=>({text,pauseAfter:i<a.length-1?(pm[key]||420):0}));
